@@ -6,10 +6,19 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
+if (RestoreCommand.IsRestore(args))
+{
+    // Restore mode: no web host. Positional arguments are not passed to configuration.
+    var restoreBuilder = WebApplication.CreateBuilder([]);
+    return await RestoreCommand.RunAsync(args, restoreBuilder.Configuration, restoreBuilder.Environment.ContentRootPath, Console.Out);
+}
+
 var builder = WebApplication.CreateBuilder(args);
 
-var connectionString = builder.Configuration.GetConnectionString("Budget")
-    ?? throw new InvalidOperationException("ConnectionStrings:Budget is missing.");
+var (connectionString, _) = DatabasePath.Resolve(
+    builder.Configuration.GetConnectionString("Budget")
+        ?? throw new InvalidOperationException("ConnectionStrings:Budget is missing."),
+    builder.Environment.ContentRootPath);
 
 builder.Services.AddRazorPages(o =>
 {
@@ -63,7 +72,7 @@ builder.Services.ConfigureApplicationCookie(o =>
 
 var app = builder.Build();
 
-await InitializeDatabaseAsync(app, connectionString);
+await InitializeDatabaseAsync(app);
 
 if (!app.Environment.IsDevelopment())
 {
@@ -82,12 +91,13 @@ app.MapRazorPages()
    .WithStaticAssets();
 
 app.Run();
+return 0;
 
-static async Task InitializeDatabaseAsync(WebApplication app, string connectionString)
+static async Task InitializeDatabaseAsync(WebApplication app)
 {
-    var dataSource = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder(connectionString).DataSource;
-    var directory = string.IsNullOrEmpty(dataSource) ? null : Path.GetDirectoryName(Path.GetFullPath(dataSource));
-    if (directory is not null) Directory.CreateDirectory(directory);
+    var connectionString = app.Configuration.GetConnectionString("Budget")!;
+    var (_, fullPath) = DatabasePath.Resolve(connectionString, app.Environment.ContentRootPath);
+    Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
 
     using var scope = app.Services.CreateScope();
     scope.ServiceProvider.GetRequiredService<BudgetDbContext>().Database.Migrate();

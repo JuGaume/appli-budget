@@ -196,4 +196,86 @@ public sealed class BackupTests : IDisposable
         Assert.NotEqual(a, b);
         Assert.Equal(2, Directory.GetFiles(_backupDir, "*.bak").Length);
     }
+
+    [Fact]
+    public async Task Stale_vacuum_files_next_to_the_db_are_deleted_and_none_remain()
+    {
+        await SeedAsync(_dbPath, KnownLabel);
+        var stale = Path.Combine(_root, ".budget-vacuum-deadbeef.tmp");
+        var unrelated = Path.Combine(_root, "keep.tmp");
+        await File.WriteAllTextAsync(stale, "plaintext leftovers");
+        await File.WriteAllTextAsync(unrelated, "x");
+
+        await NewService().CreateAsync();
+
+        Assert.False(File.Exists(stale));
+        Assert.True(File.Exists(unrelated));
+        Assert.Empty(Directory.GetFiles(_root, ".budget-vacuum-*.tmp"));
+    }
+
+    [Fact]
+    public async Task Restore_removes_stale_wal_and_shm_and_leaves_no_side_files()
+    {
+        await SeedAsync(_dbPath, KnownLabel);
+        var file = await NewService().CreateAsync();
+        var target = Path.Combine(_root, "target.db");
+        await File.WriteAllBytesAsync(target, [1, 2, 3]);
+        await File.WriteAllBytesAsync(target + "-wal", [4]);
+        await File.WriteAllBytesAsync(target + "-shm", [5]);
+
+        await NewService().RestoreAsync(file, target);
+
+        Assert.False(File.Exists(target + "-wal"));
+        Assert.False(File.Exists(target + "-shm"));
+        Assert.Equal([KnownLabel], await LabelsAsync(target));
+        Assert.Equal("target.db", Path.GetFileName(Assert.Single(Directory.GetFiles(_root, "target.db*"))));
+    }
+
+    [Fact]
+    public async Task Restore_puts_wal_and_shm_back_when_the_move_fails()
+    {
+        await SeedAsync(_dbPath, KnownLabel);
+        var file = await NewService().CreateAsync();
+        // A non-empty directory at the target path makes File.Move fail.
+        var target = Path.Combine(_root, "blocked.db");
+        Directory.CreateDirectory(target);
+        await File.WriteAllTextAsync(Path.Combine(target, "x"), "x");
+        await File.WriteAllBytesAsync(target + "-wal", [4]);
+        await File.WriteAllBytesAsync(target + "-shm", [5]);
+
+        await Assert.ThrowsAnyAsync<Exception>(() => NewService().RestoreAsync(file, target));
+
+        Assert.Equal(new byte[] { 4 }, await File.ReadAllBytesAsync(target + "-wal"));
+        Assert.Equal(new byte[] { 5 }, await File.ReadAllBytesAsync(target + "-shm"));
+        Assert.Empty(Directory.GetFiles(_root, "*.restore-*"));
+    }
+
+    [Fact]
+    public async Task Tampered_in_range_iterations_fail_authentication_and_leave_target_untouched()
+    {
+        await SeedAsync(_dbPath, KnownLabel);
+        var bytes = await File.ReadAllBytesAsync(await NewService().CreateAsync());
+        BitConverter.GetBytes(BackupService.MinIterations + 1).CopyTo(bytes, 4);
+        var bad = Path.Combine(_root, "iter.bak");
+        await File.WriteAllBytesAsync(bad, bytes);
+        var target = Path.Combine(_root, "target.db");
+        await File.WriteAllBytesAsync(target, [7, 7]);
+
+        await Assert.ThrowsAnyAsync<CryptographicException>(() => NewService().RestoreAsync(bad, target));
+
+        Assert.Equal(new byte[] { 7, 7 }, await File.ReadAllBytesAsync(target));
+    }
+
+    [Fact]
+    public async Task Flipped_salt_byte_fails_authentication()
+    {
+        await SeedAsync(_dbPath, KnownLabel);
+        var bytes = await File.ReadAllBytesAsync(await NewService().CreateAsync());
+        bytes[8] ^= 0x01;
+        var bad = Path.Combine(_root, "salt.bak");
+        await File.WriteAllBytesAsync(bad, bytes);
+
+        await Assert.ThrowsAnyAsync<CryptographicException>(() =>
+            NewService().RestoreAsync(bad, Path.Combine(_root, "t.db")));
+    }
 }

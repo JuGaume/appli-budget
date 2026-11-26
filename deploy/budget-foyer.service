@@ -1,0 +1,24 @@
+[Unit]
+Description=Budget Foyer (application web de budget)
+After=network.target
+
+[Service]
+Type=simple
+User=budget
+Group=budget
+WorkingDirectory=/opt/budget-foyer
+ExecStart=/usr/bin/dotnet /opt/budget-foyer/BudgetFoyer.Web.dll
+EnvironmentFile=/etc/budget-foyer.env
+Environment=ASPNETCORE_ENVIRONMENT=Production
+Restart=on-failure
+RestartSec=5
+
+# Durcissement
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/opt/budget-foyer/data /var/backups/budget-foyer
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

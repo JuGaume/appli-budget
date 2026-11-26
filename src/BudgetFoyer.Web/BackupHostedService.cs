@@ -14,6 +14,7 @@ public sealed class BackupOptions
 /// <summary>Writes an encrypted backup shortly after start, then every <c>Backup:IntervalHours</c>.</summary>
 public sealed class BackupHostedService(
     IConfiguration configuration,
+    IHostEnvironment environment,
     Microsoft.Extensions.Options.IOptions<BackupOptions> options,
     ILogger<BackupHostedService> logger) : BackgroundService
 {
@@ -37,14 +38,18 @@ public sealed class BackupHostedService(
         }
 
         var connectionString = configuration.GetConnectionString("Budget");
-        var dbPath = new SqliteConnectionStringBuilder(connectionString).DataSource;
-        if (string.IsNullOrEmpty(dbPath))
+        string dbPath;
+        try
+        {
+            dbPath = DatabasePath.Resolve(connectionString ?? "", environment.ContentRootPath).FullPath;
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
             logger.LogWarning("Sauvegarde non démarrée : chemin de la base introuvable");
             return;
         }
 
-        var service = new BackupService(Path.GetFullPath(dbPath), o.Directory, o.Passphrase);
+        var service = new BackupService(dbPath, o.Directory, o.Passphrase);
         var interval = TimeSpan.FromHours(Math.Max(1, o.IntervalHours));
 
         try

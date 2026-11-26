@@ -56,13 +56,19 @@ public sealed class BackupService
     {
         Directory.CreateDirectory(_backupDir);
 
-        // Plaintext copy lives in the system temp folder, never in the backup folder.
-        var plainCopy = Path.Combine(Path.GetTempPath(), $"budget-vacuum-{Guid.NewGuid():N}.tmp");
+        // The plaintext copy lives next to the database (same permissions and mount as the
+        // database itself), never in the shared temp folder or the backup folder.
+        var dbDirectory = Path.GetDirectoryName(Path.GetFullPath(_dbPath))!;
+        foreach (var stale in Directory.GetFiles(dbDirectory, ".budget-vacuum-*.tmp"))
+            DeleteQuietly(stale);
+
+        var plainCopy = Path.Combine(dbDirectory, $".budget-vacuum-{Guid.NewGuid():N}.tmp");
         var partial = Path.Combine(_backupDir, $"budget-{Guid.NewGuid():N}.bak.tmp");
+        byte[]? plain = null;
         try
         {
             VacuumInto(plainCopy);
-            var plain = await File.ReadAllBytesAsync(plainCopy);
+            plain = await File.ReadAllBytesAsync(plainCopy);
             var encrypted = Encrypt(plain);
             await File.WriteAllBytesAsync(partial, encrypted);
             var final = MoveToUniqueName(partial);
@@ -71,29 +77,60 @@ public sealed class BackupService
         }
         finally
         {
+            if (plain is not null) CryptographicOperations.ZeroMemory(plain);
             DeleteQuietly(plainCopy);
             DeleteQuietly(partial);
         }
     }
 
-    /// <summary>Decrypts <paramref name="backupFile"/> fully in memory, then atomically replaces the target.</summary>
+    /// <summary>
+    /// Decrypts <paramref name="backupFile"/> fully in memory, then atomically replaces the target.
+    /// </summary>
+    /// <remarks>
+    /// Precondition: the application (and anything else holding the database open) must be stopped.
+    /// Stale <c>-wal</c>/<c>-shm</c> files of the replaced database are set aside, then deleted once the
+    /// restored file is in place; if the move fails they are put back.
+    /// </remarks>
     public async Task RestoreAsync(string backupFile, string targetDbPath)
     {
         var data = await File.ReadAllBytesAsync(backupFile);
         var plain = Decrypt(data); // throws before anything is written
 
         var tmp = targetDbPath + ".restore-tmp";
+        var sideFiles = new List<(string Original, string Aside)>();
         try
         {
             await File.WriteAllBytesAsync(tmp, plain);
             SqliteConnection.ClearAllPools();
             // Stale journal files from the replaced database must not be applied to the restored one.
-            DeleteQuietly(targetDbPath + "-wal");
-            DeleteQuietly(targetDbPath + "-shm");
-            File.Move(tmp, targetDbPath, overwrite: true);
+            foreach (var suffix in new[] { "-wal", "-shm" })
+            {
+                var original = targetDbPath + suffix;
+                if (!File.Exists(original)) continue;
+                var aside = original + ".restore-old";
+                File.Move(original, aside, overwrite: true);
+                sideFiles.Add((original, aside));
+            }
+
+            try
+            {
+                File.Move(tmp, targetDbPath, overwrite: true);
+            }
+            catch
+            {
+                foreach (var (original, aside) in sideFiles)
+                    File.Move(aside, original, overwrite: true);
+                sideFiles.Clear();
+                throw;
+            }
+
+            foreach (var (_, aside) in sideFiles) DeleteQuietly(aside);
+            sideFiles.Clear();
         }
         finally
         {
+            CryptographicOperations.ZeroMemory(plain);
+            CryptographicOperations.ZeroMemory(data);
             DeleteQuietly(tmp);
         }
     }
