@@ -182,22 +182,32 @@ public class RecurringPagesTests
     }
 
     [Theory]
-    [InlineData("12,345", 12.35)]
-    [InlineData("0,005", 0.01)]
     [InlineData("12.50", 12.50)]
-    public void MoneyParser_rounds_to_cents_away_from_zero(string text, double expected)
+    [InlineData("12,50", 12.50)]
+    [InlineData("1 234,56", 1234.56)]
+    [InlineData("45,90", 45.90)]
+    [InlineData("12", 12)]
+    public void MoneyParser_accepts_up_to_two_decimals(string text, double expected)
     {
         Assert.True(MoneyParser.TryParse(text, out var v));
         Assert.Equal((decimal)expected, v);
     }
 
+    [Theory]
+    [InlineData("1.200")]
+    [InlineData("12.345")]
+    [InlineData("12,345")]
+    [InlineData("0,005")]
+    public void MoneyParser_rejects_more_than_two_decimals(string text) =>
+        Assert.False(MoneyParser.TryParse(text, out _));
+
     [Fact]
-    public async Task Recurring_amount_is_rounded_to_cents_when_stored()
+    public async Task Recurring_amount_with_three_decimals_is_rejected_not_rounded()
     {
         using var f = new TestWebFactory();
         var c = await f.CreateAuthenticatedClientAsync();
-        var r = await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", Recurring(amount: "12,345"));
-        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
-        Assert.Equal(12.35m, Assert.Single((await LoadAsync(f)).Recurring).Amount);
+        var r = await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", Recurring(amount: "1.200"));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Empty((await LoadAsync(f)).Recurring);
     }
 }

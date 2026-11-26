@@ -29,7 +29,9 @@ public class IndexModel(BudgetRepository repo, UserManager<ApplicationUser> user
         var (nameA, nameB) = await MemberNames.LoadAsync(users);
         var s = SettlementCalculator.ForMonth(data.Contributions, Month);
         string Name(Member? m) => m == Member.A ? nameA : nameB;
-        SettlementText = s.Amount == 0m
+        SettlementText = !data.Contributions.Any(c => c.Month == Month)
+            ? "Aucune contribution saisie pour ce mois"
+            : s.Amount == 0m
             ? "Comptes équilibrés"
             : $"{Name(s.From)} doit {Fr.Money(s.Amount)} à {Name(s.To)}";
     }

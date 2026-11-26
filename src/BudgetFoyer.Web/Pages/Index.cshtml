@@ -30,7 +30,11 @@
                 <td>@Model.CategoryName(l.CategoryId)</td>
                 <td class="text-end">@Fr.Money(l.Planned)</td>
                 <td class="text-end">@Fr.Money(l.Exceptional)</td>
-                <td class="text-end">@(l.Actual is { } a ? Fr.Money(a) : "")</td>
+                <td class="text-end">@if (l.Actual is { } a)
+                    {
+                        @Fr.Money(a)
+                        <small class="d-block text-muted">réel saisi : remplace prévu + exceptionnel</small>
+                    }</td>
                 <td class="text-end">@Fr.Money(l.Total)</td>
             </tr>
         }

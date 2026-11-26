@@ -19,12 +19,13 @@ public class DashboardTests
     }
 
     [Fact]
-    public async Task Empty_database_shows_balanced_accounts_and_zero_totals()
+    public async Task Empty_database_shows_no_contribution_message_and_zero_totals()
     {
         using var f = new TestWebFactory();
         var c = await f.CreateAuthenticatedClientAsync();
         var text = await GetAsync(c, "/?month=2026-11");
-        Assert.Contains("Comptes équilibrés", text);
+        Assert.Contains("Aucune contribution saisie pour ce mois", text);
+        Assert.DoesNotContain("Comptes équilibrés", text);
         Assert.Contains("0,00 €", text);
         Assert.Contains("Revenus", text);
         Assert.Contains("Solde", text);
@@ -72,5 +73,37 @@ public class DashboardTests
         using var f = new TestWebFactory();
         var c = await f.CreateAuthenticatedClientAsync();
         Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync("/Privacy")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Equal_contributions_show_balanced_accounts()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateAuthenticatedClientAsync();
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            await repo.AddAsync(new Contribution { Member = Member.A, Month = new YearMonth(2026, 11), Planned = 500m });
+            await repo.AddAsync(new Contribution { Member = Member.B, Month = new YearMonth(2026, 11), Planned = 500m });
+        }
+        var text = await GetAsync(c, "/?month=2026-11");
+        Assert.Contains("Comptes équilibrés", text);
+    }
+
+    [Fact]
+    public async Task Line_with_actual_shows_hint_that_actual_replaces_planned()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateAuthenticatedClientAsync();
+        var without = await GetAsync(c, "/?month=2026-11");
+        Assert.DoesNotContain("réel saisi", without);
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            var cat = (await repo.GetCategoriesAsync())[0];
+            await repo.AddAsync(new CategoryActual { Month = new YearMonth(2026, 11), CategoryId = cat.Id, Amount = 300m });
+        }
+        var text = await GetAsync(c, "/?month=2026-11");
+        Assert.Contains("réel saisi : remplace prévu + exceptionnel", text);
     }
 }

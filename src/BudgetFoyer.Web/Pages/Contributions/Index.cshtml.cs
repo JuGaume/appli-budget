@@ -23,14 +23,21 @@ public class IndexModel(BudgetRepository repo, UserManager<ApplicationUser> user
     public async Task OnGetAsync()
     {
         await InitAsync();
-        var existing = (await repo.LoadAsync()).Contributions.Where(c => c.Month == Month).ToList();
-        var a = existing.FirstOrDefault(c => c.Member == Member.A);
-        var b = existing.FirstOrDefault(c => c.Member == Member.B);
-        PlannedA = MoneyParser.ToField(a?.Planned ?? 0);
+        var all = (await repo.LoadAsync()).Contributions;
+        var a = all.FirstOrDefault(c => c.Member == Member.A && c.Month == Month);
+        var b = all.FirstOrDefault(c => c.Member == Member.B && c.Month == Month);
+        // Display-only prefill from the latest earlier month; nothing is saved until the form is submitted.
+        PlannedA = MoneyParser.ToField(a?.Planned ?? LatestEarlierPlanned(all, Member.A));
         ActualA = a?.Actual is { } aa ? MoneyParser.ToField(aa) : "";
-        PlannedB = MoneyParser.ToField(b?.Planned ?? 0);
+        PlannedB = MoneyParser.ToField(b?.Planned ?? LatestEarlierPlanned(all, Member.B));
         ActualB = b?.Actual is { } ba ? MoneyParser.ToField(ba) : "";
     }
+
+    private decimal LatestEarlierPlanned(IEnumerable<Contribution> all, Member member) =>
+        all.Where(c => c.Member == member && c.Month < Month)
+           .OrderByDescending(c => c.Month)
+           .Select(c => c.Planned)
+           .FirstOrDefault();
 
     public async Task<IActionResult> OnPostAsync()
     {

@@ -42,11 +42,11 @@ Depuis le dépôt :
 bash deploy/publish.sh ~/budget-foyer-publish   # en tant qu'utilisateur normal, pas root
 
 sudo mkdir -p /opt/budget-foyer
-sudo rsync -a --chown=root:root --delete --exclude data/ ~/budget-foyer-publish/ /opt/budget-foyer/
+sudo rsync -a --chown=root:root --delete --exclude /data/ --chmod=D755,F644 ~/budget-foyer-publish/ /opt/budget-foyer/
 ```
 
 (Ne lancez pas `dotnet publish` avec `sudo` dans votre copie du dépôt : cela créerait des fichiers
-appartenant à root. L'option `--exclude data/` garantit que la base de `/opt/budget-foyer/data` n'est jamais supprimée.)
+appartenant à root. L'option `--exclude /data/ --chmod=D755,F644` garantit que la base de `/opt/budget-foyer/data` n'est jamais supprimée.)
 
 Créez ensuite les dossiers de données et de sauvegardes, appartenant à `budget` :
 
@@ -79,7 +79,10 @@ Le fichier est lu par systemd (`EnvironmentFile`) : mettez la phrase telle quell
 (systemd les interprète), et sur une seule ligne.
 
 Autres réglages possibles (mêmes noms avec `__`) : `Backup__IntervalHours` (24 par défaut),
-`ASPNETCORE_URLS` pour changer l'adresse d'écoute (`http://0.0.0.0:5080` par défaut).
+`ASPNETCORE_URLS` pour changer l'adresse d'écoute. Elle est fixée à `http://0.0.0.0:5080` dans le service
+(`Environment=ASPNETCORE_URLS=...` de `/etc/systemd/system/budget-foyer.service`) ; pour la changer, ajoutez
+`ASPNETCORE_URLS=http://0.0.0.0:8080` à `/etc/budget-foyer.env` (le fichier d'environnement l'emporte sur le service) ou modifiez
+la ligne du service, puis `sudo systemctl daemon-reload && sudo systemctl restart budget-foyer`. Pensez à adapter le pare-feu (section 7).
 Une sauvegarde est faite une minute après chaque démarrage puis toutes les 24 h ; les 30 plus récentes sont conservées.
 
 ## 5. Activer le service
@@ -97,7 +100,8 @@ curl http://localhost:5080/health    # doit répondre : ok
 
 Depuis un navigateur du réseau : `http://<adresse-du-portable>:5080`. Tant que les deux comptes n'existent pas,
 vous êtes redirigés vers `/Setup`, qui crée les 2 comptes (un par membre du foyer, mot de passe de 10 caractères minimum).
-Une fois les deux comptes créés, la page `/Setup` n'est plus utilisable.
+**Créez les deux comptes immédiatement après le premier démarrage** : tant que le second compte n'existe pas,
+`/Setup` reste ouverte à tout le réseau local. Une fois les deux comptes créés, la page `/Setup` n'est plus utilisable.
 
 ## 7. Pare-feu limité au réseau local
 
@@ -208,7 +212,7 @@ Les clés de session (`data/keys`) ne font pas partie des sauvegardes : après u
 cd ~/appli-budget && git pull
 bash deploy/publish.sh ~/budget-foyer-publish     # en tant qu'utilisateur normal
 sudo systemctl stop budget-foyer
-sudo rsync -a --chown=root:root --delete --exclude data/ ~/budget-foyer-publish/ /opt/budget-foyer/
+sudo rsync -a --chown=root:root --delete --exclude /data/ --chmod=D755,F644 ~/budget-foyer-publish/ /opt/budget-foyer/
 sudo systemctl start budget-foyer
 ```
 

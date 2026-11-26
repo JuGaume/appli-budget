@@ -21,7 +21,7 @@ else
         @foreach (var i in Model.Items)
         {
             <tr>
-                <td>@i.Member</td>
+                <td>@Model.NameOf(i.Member)</td>
                 <td>@i.Label</td>
                 <td class="text-end">@Fr.Money(i.MonthlyAmount)</td>
                 <td>@i.Start</td>

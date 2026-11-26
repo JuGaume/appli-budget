@@ -1,12 +1,13 @@
 using System.ComponentModel.DataAnnotations;
 using BudgetFoyer.Core;
 using BudgetFoyer.Data;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace BudgetFoyer.Web.Pages.Incomes;
 
-public class EditModel(BudgetRepository repo) : PageModel
+public class EditModel(BudgetRepository repo, UserManager<ApplicationUser> users) : PageModel
 {
     [BindProperty(SupportsGet = true)] public int? Id { get; set; }
 
@@ -16,8 +17,12 @@ public class EditModel(BudgetRepository repo) : PageModel
     [BindProperty, Display(Name = "Début")] public string Start { get; set; } = "";
     [BindProperty, Display(Name = "Fin (facultatif)")] public string? End { get; set; }
 
+    public string NameA { get; private set; } = "A";
+    public string NameB { get; private set; } = "B";
+
     public async Task<IActionResult> OnGetAsync()
     {
+        (NameA, NameB) = await MemberNames.LoadAsync(users);
         if (Id is null)
         {
             Start = new YearMonth(DateTime.Today.Year, DateTime.Today.Month).ToString();
@@ -35,6 +40,7 @@ public class EditModel(BudgetRepository repo) : PageModel
 
     public async Task<IActionResult> OnPostAsync()
     {
+        (NameA, NameB) = await MemberNames.LoadAsync(users);
         ModelState.Clear();
 
         var label = (Label ?? "").Trim();

@@ -8,7 +8,7 @@ Structure : Core (domaine), Data (persistance), Web (interface), Tests.
 
 ## Fonctionnement
 
-- Accès sur le réseau local en HTTP (`http://0.0.0.0:5080`) ; jamais exposée sur Internet.
+- Accès sur le réseau local en HTTP (`http://0.0.0.0:5080`, fixé par `ASPNETCORE_URLS` dans le service systemd) ; jamais exposée sur Internet.
 - Base SQLite créée et migrée automatiquement au démarrage.
 - Sauvegardes chiffrées (AES-256-GCM) dans un dossier local, synchronisable avec Google Drive via rclone.
 

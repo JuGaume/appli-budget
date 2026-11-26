@@ -11,8 +11,8 @@
     <div class="mb-3">
         <label asp-for="Member" class="form-label"></label>
         <select asp-for="Member" class="form-select">
-            <option value="0" selected="@(Model.Member == BudgetFoyer.Core.Member.A)">A</option>
-            <option value="1" selected="@(Model.Member == BudgetFoyer.Core.Member.B)">B</option>
+            <option value="0" selected="@(Model.Member == BudgetFoyer.Core.Member.A)">@Model.NameA</option>
+            <option value="1" selected="@(Model.Member == BudgetFoyer.Core.Member.B)">@Model.NameB</option>
         </select>
     </div>
     <div class="mb-3">

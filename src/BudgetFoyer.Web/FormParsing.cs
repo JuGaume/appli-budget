@@ -8,12 +8,14 @@ namespace BudgetFoyer.Web;
 /// <summary>Shared helpers for parsing posted form values and formatting them in French.</summary>
 public static class MoneyParser
 {
-    /// <summary>Accepts "12,50", "12.50", "1 234,56" (spaces ignored). Result is rounded to cents.</summary>
+    /// <summary>Accepts "12,50", "12.50", "1 234,56" (spaces ignored). More than two decimals is rejected (no silent rounding).</summary>
     public static bool TryParse(string? text, out decimal value)
     {
         value = 0;
         if (string.IsNullOrWhiteSpace(text)) return false;
         var s = new string(text.Where(c => !char.IsWhiteSpace(c)).ToArray()).Replace(',', '.');
+        var dot = s.IndexOf('.');
+        if (dot >= 0 && s.Length - dot - 1 > 2) return false;
         if (!decimal.TryParse(s, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
                 CultureInfo.InvariantCulture, out value)) return false;
         value = Math.Round(value, 2, MidpointRounding.AwayFromZero);
