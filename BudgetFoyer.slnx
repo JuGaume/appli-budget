@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BudgetFoyer.Core/BudgetFoyer.Core.csproj" />
+    <Project Path="src/BudgetFoyer.Data/BudgetFoyer.Data.csproj" />
+    <Project Path="src/BudgetFoyer.Web/BudgetFoyer.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BudgetFoyer.Tests/BudgetFoyer.Tests.csproj" />
+  </Folder>
+</Solution>
