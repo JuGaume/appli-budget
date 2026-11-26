@@ -1,0 +1,64 @@
+namespace BudgetFoyer.Core;
+
+public enum Member { A = 0, B = 1 }
+
+public class Category
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = "";
+}
+
+public class RecurringExpense
+{
+    public int Id { get; set; }
+    public string Label { get; set; } = "";
+    public int CategoryId { get; set; }
+    public decimal Amount { get; set; }
+    public int PeriodMonths { get; set; } = 1;
+    public YearMonth Start { get; set; }
+    public YearMonth? End { get; set; }
+
+    public decimal MonthlyEquivalent => Math.Round(Amount / PeriodMonths, 2, MidpointRounding.AwayFromZero);
+
+    public bool IsActiveIn(YearMonth m) => m >= Start && (End is null || m <= End.Value);
+}
+
+public class Income
+{
+    public int Id { get; set; }
+    public Member Member { get; set; }
+    public string Label { get; set; } = "";
+    public decimal MonthlyAmount { get; set; }
+    public YearMonth Start { get; set; }
+    public YearMonth? End { get; set; }
+
+    public bool IsActiveIn(YearMonth m) => m >= Start && (End is null || m <= End.Value);
+}
+
+public class Contribution
+{
+    public int Id { get; set; }
+    public Member Member { get; set; }
+    public YearMonth Month { get; set; }
+    public decimal Planned { get; set; }
+    public decimal? Actual { get; set; }
+
+    public decimal Effective => Actual ?? Planned;
+}
+
+public class ExceptionalExpense
+{
+    public int Id { get; set; }
+    public YearMonth Month { get; set; }
+    public string Label { get; set; } = "";
+    public int CategoryId { get; set; }
+    public decimal Amount { get; set; }
+}
+
+public class CategoryActual
+{
+    public int Id { get; set; }
+    public YearMonth Month { get; set; }
+    public int CategoryId { get; set; }
+    public decimal Amount { get; set; }
+}
