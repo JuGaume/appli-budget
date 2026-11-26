@@ -1,0 +1,35 @@
+@page
+@model SetupModel
+@{
+    ViewData["Title"] = "Configuration";
+}
+
+<h1>Configuration des comptes</h1>
+<p>
+    @if (Model.ExistingAccounts == 0)
+    {
+        <text>Créez le premier compte (membre A).</text>
+    }
+    else
+    {
+        <text>Un compte existe déjà. Créez le second compte (membre B).</text>
+    }
+</p>
+
+<form method="post" class="col-md-5">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="UserName" class="form-label"></label>
+        <input asp-for="UserName" class="form-control" autocomplete="username" />
+    </div>
+    <div class="mb-3">
+        <label asp-for="DisplayName" class="form-label"></label>
+        <input asp-for="DisplayName" class="form-control" />
+    </div>
+    <div class="mb-3">
+        <label asp-for="Password" class="form-label"></label>
+        <input asp-for="Password" class="form-control" autocomplete="new-password" />
+        <div class="form-text">10 caractères minimum.</div>
+    </div>
+    <button type="submit" class="btn btn-primary">Créer le compte</button>
+</form>

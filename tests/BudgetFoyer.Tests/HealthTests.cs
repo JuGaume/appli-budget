@@ -1,12 +1,10 @@
-using Microsoft.AspNetCore.Mvc.Testing;
-
 namespace BudgetFoyer.Tests;
 
-public class HealthTests : IClassFixture<WebApplicationFactory<Program>>
+public class HealthTests : IClassFixture<TestWebFactory>
 {
-    private readonly WebApplicationFactory<Program> _factory;
+    private readonly TestWebFactory _factory;
 
-    public HealthTests(WebApplicationFactory<Program> factory) => _factory = factory;
+    public HealthTests(TestWebFactory factory) => _factory = factory;
 
     [Fact]
     public async Task Health_returns_ok()
