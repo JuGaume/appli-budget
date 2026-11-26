@@ -1,0 +1,74 @@
+using BudgetFoyer.Core;
+
+namespace BudgetFoyer.Tests;
+
+public class ForecastTests
+{
+    private static BudgetData Data(
+        IEnumerable<RecurringExpense>? recurring = null,
+        IEnumerable<Income>? incomes = null)
+        => new(
+            (recurring ?? []).ToList(),
+            (incomes ?? []).ToList(),
+            new List<ExceptionalExpense>(),
+            new List<CategoryActual>(),
+            new List<Contribution>());
+
+    private static readonly YearMonth Nov = new(2026, 11);
+
+    [Fact]
+    public void Returns12ConsecutiveMonths_AcrossYearBoundary()
+    {
+        var rows = ForecastCalculator.Next12(Data(), Nov);
+
+        Assert.Equal(12, rows.Count);
+        Assert.Equal(Nov, rows[0].Month);
+        Assert.Equal(new YearMonth(2027, 10), rows[11].Month);
+        for (var i = 1; i < 12; i++)
+            Assert.Equal(rows[i - 1].Month.AddMonths(1), rows[i].Month);
+    }
+
+    [Fact]
+    public void ExpenseEndingMidway_ChangesNetFromNextMonth()
+    {
+        var data = Data(
+            recurring: [new RecurringExpense { CategoryId = 1, Amount = 100, PeriodMonths = 1, Start = new YearMonth(2026, 1), End = new YearMonth(2027, 1) }],
+            incomes: [new Income { MonthlyAmount = 300, Start = new YearMonth(2026, 1) }]);
+
+        var rows = ForecastCalculator.Next12(data, Nov);
+
+        Assert.Equal(200m, rows[2].Net); // 2027-01
+        Assert.Equal(100m, rows[2].Expenses);
+        Assert.Equal(300m, rows[3].Net); // 2027-02
+        Assert.Equal(0m, rows[3].Expenses);
+    }
+
+    [Fact]
+    public void Cumulative_IsRunningSumOfNet()
+    {
+        var data = Data(
+            recurring: [new RecurringExpense { CategoryId = 1, Amount = 100, PeriodMonths = 1, Start = new YearMonth(2026, 1) }],
+            incomes: [new Income { MonthlyAmount = 250, Start = new YearMonth(2026, 1) }]);
+
+        var rows = ForecastCalculator.Next12(data, Nov);
+
+        Assert.Equal(150m, rows[0].Cumulative);
+        Assert.Equal(300m, rows[1].Cumulative);
+        Assert.Equal(1800m, rows[11].Cumulative);
+    }
+
+    [Fact]
+    public void EmptyData_GivesTwelveZeroRows()
+    {
+        var rows = ForecastCalculator.Next12(Data(), Nov);
+
+        Assert.Equal(12, rows.Count);
+        Assert.All(rows, r =>
+        {
+            Assert.Equal(0m, r.Income);
+            Assert.Equal(0m, r.Expenses);
+            Assert.Equal(0m, r.Net);
+            Assert.Equal(0m, r.Cumulative);
+        });
+    }
+}
