@@ -1,6 +1,8 @@
 using System.Globalization;
 using BudgetFoyer.Core;
-
+using BudgetFoyer.Data;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 namespace BudgetFoyer.Web;
 
 /// <summary>Shared helpers for parsing posted form values and formatting them in French.</summary>
@@ -48,4 +50,23 @@ public static class Fr
     };
 
     public static readonly int[] Periods = [1, 3, 12];
+}
+
+/// <summary>Resolves the display names of the two household members (fallback "A"/"B").</summary>
+public static class MemberNames
+{
+    public static async Task<(string A, string B)> LoadAsync(UserManager<ApplicationUser> users)
+    {
+        var all = await users.Users.AsNoTracking().ToListAsync();
+        return (NameFor(all, Member.A), NameFor(all, Member.B));
+    }
+
+    private static string NameFor(List<ApplicationUser> all, Member member) =>
+        all.FirstOrDefault(u => u.Member == member) is { DisplayName.Length: > 0 } u ? u.DisplayName : member.ToString();
+}
+
+public static class CurrentMonth
+{
+    public static YearMonth Resolve(string? text) =>
+        MonthParser.TryParse(text, out var m) ? m : new YearMonth(DateTime.Today.Year, DateTime.Today.Month);
 }

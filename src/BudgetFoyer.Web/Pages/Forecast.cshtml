@@ -1,0 +1,39 @@
+@page
+@model ForecastModel
+@{
+    ViewData["Title"] = "Prévisionnel";
+}
+
+<h1>Prévisionnel sur 12 mois</h1>
+
+<p class="d-flex flex-wrap align-items-center gap-3">
+    <a asp-page="Forecast" asp-route-from="@Model.From.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Précédent</a>
+    <strong>À partir de @Model.From</strong>
+    <a asp-page="Forecast" asp-route-from="@Model.From.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Suivant &raquo;</a>
+</p>
+
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Mois</th>
+                <th class="text-end">Revenus</th>
+                <th class="text-end">Dépenses</th>
+                <th class="text-end">Solde</th>
+                <th class="text-end">Cumul</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var r in Model.Rows)
+        {
+            <tr data-month="@r.Month">
+                <td>@r.Month</td>
+                <td class="text-end">@Fr.Money(r.Income)</td>
+                <td class="text-end">@Fr.Money(r.Expenses)</td>
+                <td class="text-end">@Fr.Money(r.Net)</td>
+                <td class="text-end">@Fr.Money(r.Cumulative)</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

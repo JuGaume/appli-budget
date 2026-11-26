@@ -1,10 +1,52 @@
-﻿@page
+@page
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Tableau de bord";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
+<h1>Tableau de bord</h1>
+
+<p class="d-flex flex-wrap align-items-center gap-3">
+    <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
+    <strong>@Model.Month</strong>
+    <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Mois suivant &raquo;</a>
+</p>
+
+<div class="table-responsive">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Catégorie</th>
+                <th class="text-end">Prévu</th>
+                <th class="text-end">Exceptionnel</th>
+                <th class="text-end">Réel</th>
+                <th class="text-end">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var l in Model.Budget.Lines)
+        {
+            <tr>
+                <td>@Model.CategoryName(l.CategoryId)</td>
+                <td class="text-end">@Fr.Money(l.Planned)</td>
+                <td class="text-end">@Fr.Money(l.Exceptional)</td>
+                <td class="text-end">@(l.Actual is { } a ? Fr.Money(a) : "")</td>
+                <td class="text-end">@Fr.Money(l.Total)</td>
+            </tr>
+        }
+        </tbody>
+        <tfoot>
+            <tr><th colspan="4">Revenus</th><th class="text-end">@Fr.Money(Model.Budget.TotalIncome)</th></tr>
+            <tr><th colspan="4">Dépenses</th><th class="text-end">@Fr.Money(Model.Budget.TotalExpenses)</th></tr>
+            <tr><th colspan="4">Solde</th><th class="text-end">@Fr.Money(Model.Balance)</th></tr>
+        </tfoot>
+    </table>
 </div>
+
+<p class="fs-5">@Model.SettlementText</p>
+
+<p class="d-flex flex-wrap gap-2">
+    <a asp-page="/Contributions/Index" asp-route-month="@Model.Month" class="btn btn-outline-primary">Contributions</a>
+    <a asp-page="/Exceptional/Index" asp-route-month="@Model.Month" class="btn btn-outline-primary">Dépenses exceptionnelles</a>
+    <a asp-page="/Actuals/Index" asp-route-month="@Model.Month" class="btn btn-outline-primary">Totaux réels</a>
+</p>

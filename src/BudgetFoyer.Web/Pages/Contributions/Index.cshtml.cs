@@ -83,12 +83,7 @@ public class IndexModel(BudgetRepository repo, UserManager<ApplicationUser> user
 
     private async Task InitAsync()
     {
-        Month = MonthParser.TryParse(MonthText, out var m) ? m : new YearMonth(DateTime.Today.Year, DateTime.Today.Month);
-        var all = await users.Users.AsNoTracking().ToListAsync();
-        NameA = NameFor(all, Member.A);
-        NameB = NameFor(all, Member.B);
+        Month = CurrentMonth.Resolve(MonthText);
+        (NameA, NameB) = await MemberNames.LoadAsync(users);
     }
-
-    private static string NameFor(List<ApplicationUser> all, Member member) =>
-        all.FirstOrDefault(u => u.Member == member) is { DisplayName.Length: > 0 } u ? u.DisplayName : member.ToString();
 }
