@@ -1,6 +1,7 @@
 using System.Net;
 using BudgetFoyer.Core;
 using BudgetFoyer.Data;
+using BudgetFoyer.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BudgetFoyer.Tests;
@@ -178,5 +179,25 @@ public class RecurringPagesTests
         Assert.Contains("Dépenses habituelles", html);
         Assert.Contains("Revenus", html);
         Assert.Contains("Contributions", html);
+    }
+
+    [Theory]
+    [InlineData("12,345", 12.35)]
+    [InlineData("0,005", 0.01)]
+    [InlineData("12.50", 12.50)]
+    public void MoneyParser_rounds_to_cents_away_from_zero(string text, double expected)
+    {
+        Assert.True(MoneyParser.TryParse(text, out var v));
+        Assert.Equal((decimal)expected, v);
+    }
+
+    [Fact]
+    public async Task Recurring_amount_is_rounded_to_cents_when_stored()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateAuthenticatedClientAsync();
+        var r = await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", Recurring(amount: "12,345"));
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        Assert.Equal(12.35m, Assert.Single((await LoadAsync(f)).Recurring).Amount);
     }
 }
