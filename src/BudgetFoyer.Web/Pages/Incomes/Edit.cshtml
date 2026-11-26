@@ -1,0 +1,36 @@
+@page
+@model BudgetFoyer.Web.Pages.Incomes.EditModel
+@{
+    ViewData["Title"] = Model.Id is null ? "Nouveau revenu" : "Modifier le revenu";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<form method="post" class="col-md-5">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="Member" class="form-label"></label>
+        <select asp-for="Member" class="form-select">
+            <option value="0" selected="@(Model.Member == BudgetFoyer.Core.Member.A)">A</option>
+            <option value="1" selected="@(Model.Member == BudgetFoyer.Core.Member.B)">B</option>
+        </select>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Label" class="form-label"></label>
+        <input asp-for="Label" class="form-control" />
+    </div>
+    <div class="mb-3">
+        <label asp-for="Amount" class="form-label"></label>
+        <input asp-for="Amount" class="form-control" inputmode="decimal" />
+    </div>
+    <div class="mb-3">
+        <label asp-for="Start" class="form-label"></label>
+        <input asp-for="Start" type="month" class="form-control" />
+    </div>
+    <div class="mb-3">
+        <label asp-for="End" class="form-label"></label>
+        <input asp-for="End" type="month" class="form-control" />
+    </div>
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+    <a asp-page="Index" class="btn btn-link">Annuler</a>
+</form>

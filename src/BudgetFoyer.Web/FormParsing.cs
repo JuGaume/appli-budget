@@ -1,0 +1,49 @@
+using System.Globalization;
+using BudgetFoyer.Core;
+
+namespace BudgetFoyer.Web;
+
+/// <summary>Shared helpers for parsing posted form values and formatting them in French.</summary>
+public static class MoneyParser
+{
+    /// <summary>Accepts "12,50", "12.50", "1 234,56" (spaces / non-breaking spaces ignored).</summary>
+    public static bool TryParse(string? text, out decimal value)
+    {
+        value = 0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        var s = new string(text.Where(c => !char.IsWhiteSpace(c)).ToArray()).Replace(',', '.');
+        return decimal.TryParse(s, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+            CultureInfo.InvariantCulture, out value);
+    }
+
+    /// <summary>Value for an input field: "12.50" (invariant, works with the parser above).</summary>
+    public static string ToField(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+}
+
+public static class MonthParser
+{
+    public static bool TryParse(string? text, out YearMonth month)
+    {
+        month = default;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        try { month = YearMonth.Parse(text.Trim()); return true; }
+        catch (Exception e) when (e is FormatException or ArgumentOutOfRangeException) { return false; }
+    }
+}
+
+public static class Fr
+{
+    public static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("fr-FR");
+
+    public static string Money(decimal amount) => amount.ToString("C2", Culture);
+
+    public static string PeriodLabel(int months) => months switch
+    {
+        1 => "Mensuelle",
+        3 => "Trimestrielle",
+        12 => "Annuelle",
+        _ => $"{months} mois",
+    };
+
+    public static readonly int[] Periods = [1, 3, 12];
+}

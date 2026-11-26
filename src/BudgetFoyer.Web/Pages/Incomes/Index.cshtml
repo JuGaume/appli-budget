@@ -1,0 +1,39 @@
+@page
+@model BudgetFoyer.Web.Pages.Incomes.IndexModel
+@{
+    ViewData["Title"] = "Revenus";
+}
+
+<h1>Revenus</h1>
+<p><a asp-page="Edit" class="btn btn-primary">Ajouter un revenu</a></p>
+
+@if (Model.Items.Count == 0)
+{
+    <p class="text-muted">Aucun revenu.</p>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr><th>Membre</th><th>Libellé</th><th class="text-end">Montant mensuel</th><th>Début</th><th>Fin</th><th></th></tr>
+        </thead>
+        <tbody>
+        @foreach (var i in Model.Items)
+        {
+            <tr>
+                <td>@i.Member</td>
+                <td>@i.Label</td>
+                <td class="text-end">@Fr.Money(i.MonthlyAmount)</td>
+                <td>@i.Start</td>
+                <td>@(i.End?.ToString() ?? "")</td>
+                <td class="text-nowrap">
+                    <a asp-page="Edit" asp-route-id="@i.Id" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@i.Id" class="d-inline" onsubmit="return confirm('Supprimer ce revenu ?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

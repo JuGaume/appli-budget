@@ -1,0 +1,36 @@
+@page
+@model BudgetFoyer.Web.Pages.Contributions.IndexModel
+@{
+    ViewData["Title"] = "Contributions";
+}
+
+<h1>Contributions</h1>
+
+<form method="get" class="row g-2 align-items-end mb-4">
+    <div class="col-auto">
+        <label for="month" class="form-label">Mois</label>
+        <input id="month" name="month" type="month" value="@Model.Month" class="form-control" />
+    </div>
+    <div class="col-auto"><button type="submit" class="btn btn-outline-secondary">Afficher</button></div>
+</form>
+
+<form method="post" asp-route-month="@Model.Month">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <table class="table col-md-6">
+        <thead><tr><th>Membre</th><th>Prévu</th><th>Réel (facultatif)</th></tr></thead>
+        <tbody>
+            <tr>
+                <td>@Model.NameA</td>
+                <td><input asp-for="PlannedA" class="form-control" inputmode="decimal" /></td>
+                <td><input asp-for="ActualA" class="form-control" inputmode="decimal" /></td>
+            </tr>
+            <tr>
+                <td>@Model.NameB</td>
+                <td><input asp-for="PlannedB" class="form-control" inputmode="decimal" /></td>
+                <td><input asp-for="ActualB" class="form-control" inputmode="decimal" /></td>
+            </tr>
+        </tbody>
+    </table>
+    <p class="text-muted">Si le montant réel est vide, le montant prévu est utilisé.</p>
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+</form>
