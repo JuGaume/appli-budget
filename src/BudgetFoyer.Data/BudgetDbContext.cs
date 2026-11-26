@@ -36,7 +36,7 @@ public class BudgetDbContext(DbContextOptions<BudgetDbContext> options)
             e.Ignore(x => x.MonthlyEquivalent);
             e.Property(x => x.Start).HasConversion(YearMonthConverter);
             e.Property(x => x.End).HasConversion(NullableYearMonthConverter);
-            e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId);
+            e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<Income>(e =>
@@ -57,13 +57,13 @@ public class BudgetDbContext(DbContextOptions<BudgetDbContext> options)
         b.Entity<ExceptionalExpense>(e =>
         {
             e.Property(x => x.Month).HasConversion(YearMonthConverter);
-            e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId);
+            e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
         });
 
         b.Entity<CategoryActual>(e =>
         {
             e.Property(x => x.Month).HasConversion(YearMonthConverter);
-            e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId);
+            e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId).OnDelete(DeleteBehavior.Restrict);
             e.HasIndex(x => new { x.Month, x.CategoryId }).IsUnique();
         });
     }

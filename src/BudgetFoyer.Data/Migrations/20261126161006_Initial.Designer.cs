@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace BudgetFoyer.Data.Migrations
 {
     [DbContext(typeof(BudgetDbContext))]
-    [Migration("20261126160812_Initial")]
+    [Migration("20261126161006_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -383,7 +383,7 @@ namespace BudgetFoyer.Data.Migrations
                     b.HasOne("BudgetFoyer.Core.Category", null)
                         .WithMany()
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -392,7 +392,7 @@ namespace BudgetFoyer.Data.Migrations
                     b.HasOne("BudgetFoyer.Core.Category", null)
                         .WithMany()
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -401,7 +401,7 @@ namespace BudgetFoyer.Data.Migrations
                     b.HasOne("BudgetFoyer.Core.Category", null)
                         .WithMany()
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

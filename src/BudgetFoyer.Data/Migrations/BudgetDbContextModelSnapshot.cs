@@ -380,7 +380,7 @@ namespace BudgetFoyer.Data.Migrations
                     b.HasOne("BudgetFoyer.Core.Category", null)
                         .WithMany()
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -389,7 +389,7 @@ namespace BudgetFoyer.Data.Migrations
                     b.HasOne("BudgetFoyer.Core.Category", null)
                         .WithMany()
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 
@@ -398,7 +398,7 @@ namespace BudgetFoyer.Data.Migrations
                     b.HasOne("BudgetFoyer.Core.Category", null)
                         .WithMany()
                         .HasForeignKey("CategoryId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

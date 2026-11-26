@@ -38,8 +38,8 @@ public class BudgetRepository(BudgetDbContext db)
     public async Task UpdateAsync<T>(T entity) where T : class
     {
         db.Set<T>().Update(entity);
-        await db.SaveChangesAsync();
-        db.Entry(entity).State = EntityState.Detached;
+        try { await db.SaveChangesAsync(); }
+        finally { db.Entry(entity).State = EntityState.Detached; }
     }
 
     public async Task DeleteAsync<T>(int id) where T : class

@@ -132,4 +132,16 @@ public sealed class BudgetRepositoryTests : IDisposable
         await _repo.DeleteAsync<ExceptionalExpense>(e.Id);
         Assert.Empty((await _repo.LoadAsync()).Exceptional);
     }
+
+    [Fact]
+    public async Task Deleting_a_category_in_use_is_rejected_and_keeps_the_expense()
+    {
+        var cat = await AnyCategoryAsync();
+        await _repo.AddAsync(new RecurringExpense
+        {
+            Label = "Loyer", CategoryId = cat, Amount = 10m, Start = new YearMonth(2026, 1)
+        });
+        await Assert.ThrowsAsync<DbUpdateException>(() => _repo.DeleteAsync<Category>(cat));
+        Assert.Single((await _repo.LoadAsync()).Recurring);
+    }
 }
