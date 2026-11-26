@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using BudgetFoyer.Data;
+using BudgetFoyer.Web;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +20,14 @@ builder.Services.AddRazorPages(o =>
 });
 
 builder.Services.AddBudgetData(connectionString);
+
+builder.Services.Configure<BackupOptions>(builder.Configuration.GetSection("Backup"));
+builder.Services.PostConfigure<BackupOptions>(o =>
+{
+    if (string.IsNullOrEmpty(o.Passphrase))
+        o.Passphrase = Environment.GetEnvironmentVariable("BUDGET_BACKUP_PASSPHRASE") ?? "";
+});
+builder.Services.AddHostedService<BackupHostedService>();
 
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme).AddIdentityCookies();
 builder.Services
