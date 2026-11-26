@@ -1,0 +1,29 @@
+@page
+@model BudgetFoyer.Web.Pages.Exceptional.EditModel
+@{
+    ViewData["Title"] = "Modifier la dépense exceptionnelle";
+}
+
+<h1>@ViewData["Title"]</h1>
+
+<form method="post" class="col-md-5">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="Month" class="form-label"></label>
+        <input asp-for="Month" type="month" class="form-control" />
+    </div>
+    <div class="mb-3">
+        <label asp-for="Label" class="form-label"></label>
+        <input asp-for="Label" class="form-control" />
+    </div>
+    <div class="mb-3">
+        <label asp-for="CategoryId" class="form-label"></label>
+        <select asp-for="CategoryId" class="form-select" asp-items="@(new SelectList(Model.Categories, "Id", "Name"))"></select>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Amount" class="form-label"></label>
+        <input asp-for="Amount" class="form-control" inputmode="decimal" />
+    </div>
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+    <a asp-page="Index" asp-route-month="@Model.Month" class="btn btn-link">Annuler</a>
+</form>

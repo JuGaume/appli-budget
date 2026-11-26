@@ -1,0 +1,78 @@
+using BudgetFoyer.Core;
+using BudgetFoyer.Data;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace BudgetFoyer.Web.Pages.Actuals;
+
+public class ActualRow
+{
+    public int CategoryId { get; set; }
+    public string? Amount { get; set; }
+}
+
+public class IndexModel(BudgetRepository repo) : PageModel
+{
+    [BindProperty(SupportsGet = true, Name = "month")] public string? MonthText { get; set; }
+    [BindProperty] public List<ActualRow> Rows { get; set; } = [];
+
+    public YearMonth Month { get; private set; }
+    public IReadOnlyList<Category> Categories { get; private set; } = [];
+    public IReadOnlyDictionary<int, decimal> Planned { get; private set; } = new Dictionary<int, decimal>();
+
+    public async Task OnGetAsync()
+    {
+        var data = await InitAsync();
+        Rows = Categories.Select(c => new ActualRow
+        {
+            CategoryId = c.Id,
+            Amount = data.Actuals.FirstOrDefault(a => a.Month == Month && a.CategoryId == c.Id) is { } a
+                ? MoneyParser.ToField(a.Amount) : "",
+        }).ToList();
+    }
+
+    public async Task<IActionResult> OnPostAsync()
+    {
+        var data = await InitAsync();
+        ModelState.Clear();
+
+        var parsed = new Dictionary<int, decimal?>();
+        foreach (var row in Rows)
+        {
+            if (Categories.All(c => c.Id != row.CategoryId)) continue;
+            if (string.IsNullOrWhiteSpace(row.Amount)) { parsed[row.CategoryId] = null; continue; }
+            if (MoneyParser.TryParse(row.Amount, out var v) && v >= 0) parsed[row.CategoryId] = v;
+            else ModelState.AddModelError("", $"Le montant réel de « {CategoryName(row.CategoryId)} » doit être un nombre positif ou nul.");
+        }
+        if (!ModelState.IsValid) return Page();
+
+        var existing = data.Actuals.Where(a => a.Month == Month).ToList();
+        foreach (var (categoryId, value) in parsed)
+        {
+            var current = existing.FirstOrDefault(a => a.CategoryId == categoryId);
+            if (value is null)
+            {
+                if (current is not null) await repo.DeleteAsync<CategoryActual>(current.Id);
+            }
+            else if (current is null)
+                await repo.AddAsync(new CategoryActual { Month = Month, CategoryId = categoryId, Amount = value.Value });
+            else
+            {
+                current.Amount = value.Value;
+                await repo.UpdateAsync(current);
+            }
+        }
+        return RedirectToPage(new { month = Month.ToString() });
+    }
+
+    public string CategoryName(int id) => Categories.FirstOrDefault(c => c.Id == id)?.Name ?? "?";
+
+    private async Task<BudgetData> InitAsync()
+    {
+        Month = MonthParser.TryParse(MonthText, out var m) ? m : new YearMonth(DateTime.Today.Year, DateTime.Today.Month);
+        Categories = (await repo.GetCategoriesAsync()).OrderBy(c => c.Id).ToList();
+        var data = await repo.LoadAsync();
+        Planned = BudgetCalculator.ForMonth(data, Month).Lines.ToDictionary(l => l.CategoryId, l => l.Planned);
+        return data;
+    }
+}

@@ -1,0 +1,58 @@
+@page
+@model BudgetFoyer.Web.Pages.Exceptional.IndexModel
+@{
+    ViewData["Title"] = "Dépenses exceptionnelles";
+}
+
+<h1>Dépenses exceptionnelles</h1>
+
+<p class="d-flex align-items-center gap-3">
+    <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
+    <strong>@Model.Month</strong>
+    <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Mois suivant &raquo;</a>
+</p>
+
+<form method="post" asp-page-handler="Add" asp-route-month="@Model.Month" class="row g-2 align-items-end mb-3">
+    <div class="col-md-4">
+        <label asp-for="Label" class="form-label"></label>
+        <input asp-for="Label" class="form-control" />
+    </div>
+    <div class="col-md-3">
+        <label asp-for="CategoryId" class="form-label"></label>
+        <select asp-for="CategoryId" class="form-select" asp-items="@(new SelectList(Model.Categories, "Id", "Name"))"></select>
+    </div>
+    <div class="col-md-2">
+        <label asp-for="Amount" class="form-label"></label>
+        <input asp-for="Amount" class="form-control" inputmode="decimal" />
+    </div>
+    <div class="col-auto"><button type="submit" class="btn btn-primary">Ajouter</button></div>
+    <div asp-validation-summary="All" class="text-danger"></div>
+</form>
+
+@if (Model.Items.Count == 0)
+{
+    <p class="text-muted">Aucune dépense exceptionnelle ce mois-ci.</p>
+}
+else
+{
+    <table class="table">
+        <thead><tr><th>Libellé</th><th>Catégorie</th><th class="text-end">Montant</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var e in Model.Items)
+        {
+            <tr>
+                <td>@e.Label</td>
+                <td>@Model.CategoryName(e.CategoryId)</td>
+                <td class="text-end">@Fr.Money(e.Amount)</td>
+                <td class="text-nowrap">
+                    <a asp-page="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id" asp-route-month="@Model.Month" class="d-inline" onsubmit="return confirm('Supprimer cette dépense ?');">
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+        <tfoot><tr><th colspan="2">Total</th><th class="text-end">@Fr.Money(Model.Total)</th><th></th></tr></tfoot>
+    </table>
+}

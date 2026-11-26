@@ -1,0 +1,33 @@
+@page
+@model BudgetFoyer.Web.Pages.Actuals.IndexModel
+@{
+    ViewData["Title"] = "Totaux réels";
+}
+
+<h1>Totaux réels</h1>
+
+<p class="d-flex align-items-center gap-3">
+    <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
+    <strong>@Model.Month</strong>
+    <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Mois suivant &raquo;</a>
+</p>
+
+<form method="post" asp-route-month="@Model.Month">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <table class="table col-md-6">
+        <thead><tr><th>Catégorie</th><th class="text-end">Prévu (habituelles)</th><th>Réel (facultatif)</th></tr></thead>
+        <tbody>
+        @for (var i = 0; i < Model.Rows.Count; i++)
+        {
+            var row = Model.Rows[i];
+            <tr>
+                <td>@Model.CategoryName(row.CategoryId)<input type="hidden" name="Rows[@i].CategoryId" value="@row.CategoryId" /></td>
+                <td class="text-end">@Fr.Money(Model.Planned.GetValueOrDefault(row.CategoryId))</td>
+                <td><input name="Rows[@i].Amount" value="@row.Amount" class="form-control" inputmode="decimal" /></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    <p class="text-muted">Un montant vide supprime le réel de la catégorie (le budget prévu est alors utilisé).</p>
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+</form>

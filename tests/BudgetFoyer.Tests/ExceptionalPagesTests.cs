@@ -1,0 +1,151 @@
+using System.Net;
+using BudgetFoyer.Core;
+using BudgetFoyer.Data;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace BudgetFoyer.Tests;
+
+public class ExceptionalPagesTests
+{
+    private static async Task<BudgetData> LoadAsync(TestWebFactory f)
+    {
+        using var scope = f.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<BudgetRepository>().LoadAsync();
+    }
+
+    private static async Task<int> CategoryCountAsync(TestWebFactory f)
+    {
+        using var scope = f.Services.CreateScope();
+        return (await scope.ServiceProvider.GetRequiredService<BudgetRepository>().GetCategoriesAsync()).Count;
+    }
+
+    private static Dictionary<string, string> Quick(string label = "Cadeau", string amount = "45,90") => new()
+    {
+        ["Label"] = label, ["CategoryId"] = "1", ["Amount"] = amount,
+    };
+
+    [Fact]
+    public async Task Exceptional_quick_add_appears_in_chosen_month_only_and_parses_comma()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateAuthenticatedClientAsync();
+
+        var r = await TestWebFactory.PostFormAsync(c, "/Exceptional?handler=Add&month=2026-11", Quick(), tokenPage: "/Exceptional?month=2026-11");
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+
+        var saved = Assert.Single((await LoadAsync(f)).Exceptional);
+        Assert.Equal(45.90m, saved.Amount);
+        Assert.Equal(new YearMonth(2026, 11), saved.Month);
+
+        var nov = await (await c.GetAsync("/Exceptional?month=2026-11")).Content.ReadAsStringAsync();
+        Assert.Contains("Cadeau", nov);
+        var dec = await (await c.GetAsync("/Exceptional?month=2026-12")).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Cadeau", dec);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("-3")]
+    [InlineData("abc")]
+    public async Task Exceptional_invalid_amount_is_rejected(string amount)
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateAuthenticatedClientAsync();
+
+        var r = await TestWebFactory.PostFormAsync(c, "/Exceptional?handler=Add&month=2026-11", Quick(amount: amount), tokenPage: "/Exceptional?month=2026-11");
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("supérieur à 0", WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()));
+        Assert.Empty((await LoadAsync(f)).Exceptional);
+    }
+
+    [Fact]
+    public async Task Exceptional_empty_label_is_rejected()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateAuthenticatedClientAsync();
+
+        var r = await TestWebFactory.PostFormAsync(c, "/Exceptional?handler=Add&month=2026-11", Quick(label: " "), tokenPage: "/Exceptional?month=2026-11");
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("libellé est obligatoire", WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()));
+        Assert.Empty((await LoadAsync(f)).Exceptional);
+    }
+
+    [Fact]
+    public async Task Exceptional_edit_and_delete()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateAuthenticatedClientAsync();
+        await TestWebFactory.PostFormAsync(c, "/Exceptional?handler=Add&month=2026-11", Quick(), tokenPage: "/Exceptional?month=2026-11");
+        var id = (await LoadAsync(f)).Exceptional.Single().Id;
+
+        var edit = await TestWebFactory.PostFormAsync(c, $"/Exceptional/Edit?id={id}", new()
+        {
+            ["Month"] = "2026-12", ["Label"] = "Cadeau Noël", ["CategoryId"] = "2", ["Amount"] = "60",
+        });
+        Assert.Equal(HttpStatusCode.Redirect, edit.StatusCode);
+        var e = (await LoadAsync(f)).Exceptional.Single();
+        Assert.Equal(new YearMonth(2026, 12), e.Month);
+        Assert.Equal("Cadeau Noël", e.Label);
+        Assert.Equal(2, e.CategoryId);
+        Assert.Equal(60m, e.Amount);
+
+        var del = await TestWebFactory.PostFormAsync(c, $"/Exceptional?handler=Delete&id={id}&month=2026-12", new(), tokenPage: "/Exceptional?month=2026-12");
+        Assert.Equal(HttpStatusCode.Redirect, del.StatusCode);
+        Assert.Empty((await LoadAsync(f)).Exceptional);
+    }
+
+    [Fact]
+    public async Task Exceptional_edit_unknown_id_is_404()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateAuthenticatedClientAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync("/Exceptional/Edit?id=999")).StatusCode);
+    }
+
+    private static async Task<Dictionary<string, string>> ActualsFormAsync(TestWebFactory f, Func<int, string> amountFor)
+    {
+        var n = await CategoryCountAsync(f);
+        var form = new Dictionary<string, string>();
+        for (var i = 0; i < n; i++)
+        {
+            form[$"Rows[{i}].CategoryId"] = (i + 1).ToString();
+            form[$"Rows[{i}].Amount"] = amountFor(i + 1);
+        }
+        return form;
+    }
+
+    [Fact]
+    public async Task Actuals_set_then_cleared_deletes_row_and_zero_is_kept()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateAuthenticatedClientAsync();
+        const string url = "/Actuals?month=2026-11";
+
+        var r = await TestWebFactory.PostFormAsync(c, url, await ActualsFormAsync(f, id => id == 1 ? "123,45" : id == 2 ? "0" : ""));
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        var data = await LoadAsync(f);
+        Assert.Equal(2, data.Actuals.Count);
+        Assert.Equal(123.45m, data.Actuals.Single(a => a.CategoryId == 1).Amount);
+        Assert.Equal(0m, data.Actuals.Single(a => a.CategoryId == 2).Amount);
+        Assert.All(data.Actuals, a => Assert.Equal(new YearMonth(2026, 11), a.Month));
+
+        // update, not duplicate; clear category 1
+        await TestWebFactory.PostFormAsync(c, url, await ActualsFormAsync(f, id => id == 2 ? "10" : ""));
+        data = await LoadAsync(f);
+        var only = Assert.Single(data.Actuals);
+        Assert.Equal(2, only.CategoryId);
+        Assert.Equal(10m, only.Amount);
+    }
+
+    [Fact]
+    public async Task Actuals_negative_amount_rejected_and_nothing_saved()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateAuthenticatedClientAsync();
+
+        var r = await TestWebFactory.PostFormAsync(c, "/Actuals?month=2026-11", await ActualsFormAsync(f, id => id == 1 ? "50" : id == 2 ? "-5" : ""));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("positif ou nul", WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()));
+        Assert.Empty((await LoadAsync(f)).Actuals);
+    }
+}
