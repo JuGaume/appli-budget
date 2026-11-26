@@ -44,6 +44,20 @@ public sealed class DeploymentTests : IDisposable
     }
 
     [Fact]
+    public async Task Data_protection_keys_are_persisted_next_to_the_database()
+    {
+        var dbPath = Path.Combine(_root, "data", "budget.db");
+        using var factory = new DirectoryFactory($"Data Source={dbPath}");
+        // The login page issues an antiforgery token, which forces creation of a key.
+        var response = await factory.CreateClient().GetAsync("/Login");
+        Assert.True(response.IsSuccessStatusCode);
+
+        var keys = Path.Combine(_root, "data", "keys");
+        Assert.True(Directory.Exists(keys));
+        Assert.NotEmpty(Directory.GetFiles(keys, "key-*.xml"));
+    }
+
+    [Fact]
     public async Task Relative_data_source_resolves_under_content_root()
     {
         var relative = Path.Combine($"deploy-test-{Guid.NewGuid():N}", "x.db");

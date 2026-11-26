@@ -39,16 +39,20 @@ Fedora : identique (`useradd` est le même).
 Depuis le dépôt :
 
 ```bash
+bash deploy/publish.sh ~/budget-foyer-publish   # en tant qu'utilisateur normal, pas root
+
 sudo mkdir -p /opt/budget-foyer
-sudo bash deploy/publish.sh            # publie dans /opt/budget-foyer
-# ou : bash deploy/publish.sh /autre/dossier
+sudo rsync -a --chown=root:root --delete --exclude data/ ~/budget-foyer-publish/ /opt/budget-foyer/
 ```
+
+(Ne lancez pas `dotnet publish` avec `sudo` dans votre copie du dépôt : cela créerait des fichiers
+appartenant à root. L'option `--exclude data/` garantit que la base de `/opt/budget-foyer/data` n'est jamais supprimée.)
 
 Créez ensuite les dossiers de données et de sauvegardes, appartenant à `budget` :
 
 ```bash
 sudo mkdir -p /opt/budget-foyer/data /var/backups/budget-foyer
-sudo chown -R budget:budget /opt/budget-foyer/data /var/backups/budget-foyer
+sudo chown -R budget:budget /opt/budget-foyer/data /var/backups/budget-foyer   # après le rsync ci-dessus
 sudo chmod 700 /opt/budget-foyer/data /var/backups/budget-foyer
 ```
 
@@ -71,7 +75,8 @@ sudo chmod 600 /etc/budget-foyer.env
 
 **Conservez aussi cette phrase secrète dans un gestionnaire de mots de passe.** Sans elle, les sauvegardes
 (chiffrées) sont illisibles : si le portable est perdu, la phrase est la seule clé pour relire les copies sur Google Drive.
-Évitez les guillemets et le caractère `$` dans la phrase.
+Le fichier est lu par systemd (`EnvironmentFile`) : mettez la phrase telle quelle, sans guillemets superflus
+(systemd les interprète), et sur une seule ligne.
 
 Autres réglages possibles (mêmes noms avec `__`) : `Backup__IntervalHours` (24 par défaut),
 `ASPNETCORE_URLS` pour changer l'adresse d'écoute (`http://0.0.0.0:5080` par défaut).
@@ -182,25 +187,31 @@ se faire pendant que l'application l'utilise.
 ```bash
 sudo systemctl stop budget-foyer
 
-sudo -u budget bash -c 'set -a; . /etc/budget-foyer.env; set +a; \
-  cd /opt/budget-foyer && dotnet BudgetFoyer.Web.dll restore /var/backups/budget-foyer/budget-AAAAMMJJ-HHMMSS.bak'
+# 1. Copie de sécurité de la base actuelle (avant toute restauration)
+sudo cp /opt/budget-foyer/data/budget.db ~/budget-avant-restauration.db
+
+# 2. Restauration : systemd lit lui-même /etc/budget-foyer.env (lisible par root seulement)
+sudo systemd-run --pipe --wait -p User=budget -p Group=budget \
+  -p EnvironmentFile=/etc/budget-foyer.env -p WorkingDirectory=/opt/budget-foyer \
+  /usr/bin/dotnet /opt/budget-foyer/BudgetFoyer.Web.dll restore /var/backups/budget-foyer/budget-AAAAMMJJ-HHMMSS.bak
 
 sudo systemctl start budget-foyer
 ```
 
 La commande affiche `Restauration terminée : …` (code de sortie 0) ou `Échec de la restauration : …`
 (code 1, base inchangée : mauvaise phrase secrète, fichier altéré ou tronqué). Elle ne démarre pas le serveur web.
-Par précaution, copiez l'ancienne base avant (`cp /opt/budget-foyer/data/budget.db ~/budget-avant-restauration.db`).
+Les clés de session (`data/keys`) ne font pas partie des sauvegardes : après une restauration, il suffit de se reconnecter.
 
 ## 10. Mettre à jour l'application
 
 ```bash
 cd ~/appli-budget && git pull
+bash deploy/publish.sh ~/budget-foyer-publish     # en tant qu'utilisateur normal
 sudo systemctl stop budget-foyer
-sudo bash deploy/publish.sh
+sudo rsync -a --chown=root:root --delete --exclude data/ ~/budget-foyer-publish/ /opt/budget-foyer/
 sudo systemctl start budget-foyer
 ```
 
-Les migrations de base de données s'appliquent automatiquement au démarrage. Les dossiers `data/` et les
-sauvegardes ne sont pas touchés par la publication. Pensez à vérifier `journalctl -u budget-foyer -n 50` et
+Les migrations de base de données s'appliquent automatiquement au démarrage. Le dossier `data/` (base et clés de session) et les
+sauvegardes ne sont pas touchés : les utilisateurs restent connectés après une mise à jour. Pensez à vérifier `journalctl -u budget-foyer -n 50` et
 `curl http://localhost:5080/health` après la mise à jour.

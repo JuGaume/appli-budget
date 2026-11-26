@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using System.Security.Claims;
 using BudgetFoyer.Data;
 using BudgetFoyer.Web;
@@ -15,7 +16,7 @@ if (RestoreCommand.IsRestore(args))
 
 var builder = WebApplication.CreateBuilder(args);
 
-var (connectionString, _) = DatabasePath.Resolve(
+var (connectionString, databaseFile) = DatabasePath.Resolve(
     builder.Configuration.GetConnectionString("Budget")
         ?? throw new InvalidOperationException("ConnectionStrings:Budget is missing."),
     builder.Environment.ContentRootPath);
@@ -29,6 +30,14 @@ builder.Services.AddRazorPages(o =>
 });
 
 builder.Services.AddBudgetData(connectionString);
+
+// Keys live next to the database (writable under systemd sandboxing) so cookies and
+// antiforgery tokens survive restarts and updates. They are not part of backups.
+var keysDirectory = Path.Combine(Path.GetDirectoryName(databaseFile)!, "keys");
+Directory.CreateDirectory(keysDirectory);
+builder.Services.AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(keysDirectory))
+    .SetApplicationName("BudgetFoyer");
 
 builder.Services.Configure<BackupOptions>(builder.Configuration.GetSection("Backup"));
 builder.Services.PostConfigure<BackupOptions>(o =>
