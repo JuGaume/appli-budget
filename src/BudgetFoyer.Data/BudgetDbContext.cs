@@ -1,0 +1,70 @@
+using BudgetFoyer.Core;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+namespace BudgetFoyer.Data;
+
+public class BudgetDbContext(DbContextOptions<BudgetDbContext> options)
+    : IdentityDbContext<ApplicationUser>(options)
+{
+    public DbSet<Category> Categories => Set<Category>();
+    public DbSet<RecurringExpense> RecurringExpenses => Set<RecurringExpense>();
+    public DbSet<Income> Incomes => Set<Income>();
+    public DbSet<Contribution> Contributions => Set<Contribution>();
+    public DbSet<ExceptionalExpense> ExceptionalExpenses => Set<ExceptionalExpense>();
+    public DbSet<CategoryActual> CategoryActuals => Set<CategoryActual>();
+
+    private static readonly ValueConverter<YearMonth, string> YearMonthConverter =
+        new(v => v.ToString(), s => YearMonth.Parse(s));
+
+    private static readonly ValueConverter<YearMonth?, string?> NullableYearMonthConverter =
+        new(v => v == null ? null : v.Value.ToString(), s => s == null ? null : YearMonth.Parse(s));
+
+    protected override void OnModelCreating(ModelBuilder b)
+    {
+        base.OnModelCreating(b);
+
+        b.Entity<Category>(e =>
+        {
+            e.Property(x => x.Name).IsRequired();
+            e.HasIndex(x => x.Name).IsUnique();
+        });
+
+        b.Entity<RecurringExpense>(e =>
+        {
+            e.Ignore(x => x.MonthlyEquivalent);
+            e.Property(x => x.Start).HasConversion(YearMonthConverter);
+            e.Property(x => x.End).HasConversion(NullableYearMonthConverter);
+            e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId);
+        });
+
+        b.Entity<Income>(e =>
+        {
+            e.Property(x => x.Member).HasConversion<int>();
+            e.Property(x => x.Start).HasConversion(YearMonthConverter);
+            e.Property(x => x.End).HasConversion(NullableYearMonthConverter);
+        });
+
+        b.Entity<Contribution>(e =>
+        {
+            e.Ignore(x => x.Effective);
+            e.Property(x => x.Member).HasConversion<int>();
+            e.Property(x => x.Month).HasConversion(YearMonthConverter);
+            e.HasIndex(x => new { x.Month, x.Member }).IsUnique();
+        });
+
+        b.Entity<ExceptionalExpense>(e =>
+        {
+            e.Property(x => x.Month).HasConversion(YearMonthConverter);
+            e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId);
+        });
+
+        b.Entity<CategoryActual>(e =>
+        {
+            e.Property(x => x.Month).HasConversion(YearMonthConverter);
+            e.HasOne<Category>().WithMany().HasForeignKey(x => x.CategoryId);
+            e.HasIndex(x => new { x.Month, x.CategoryId }).IsUnique();
+        });
+    }
+}
