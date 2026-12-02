@@ -4,32 +4,18 @@
     ViewData["Title"] = "Configuration";
 }
 
-<h1>Configuration des comptes</h1>
-<p>
-    @if (Model.ExistingAccounts == 0)
-    {
-        <text>Créez le premier compte (membre A).</text>
-    }
-    else
-    {
-        <text>Un compte existe déjà. Créez le second compte (membre B).</text>
-    }
-</p>
+<h1>Bienvenue</h1>
+<p>Pas de compte ni de mot de passe : indiquez simplement les deux prénoms du foyer.</p>
 
 <form method="post" class="col-md-5">
     <div asp-validation-summary="All" class="text-danger"></div>
     <div class="mb-3">
-        <label asp-for="UserName" class="form-label"></label>
-        <input asp-for="UserName" class="form-control" autocomplete="username" />
+        <label asp-for="NameA" class="form-label"></label>
+        <input asp-for="NameA" class="form-control" maxlength="50" required />
     </div>
     <div class="mb-3">
-        <label asp-for="DisplayName" class="form-label"></label>
-        <input asp-for="DisplayName" class="form-control" />
+        <label asp-for="NameB" class="form-label"></label>
+        <input asp-for="NameB" class="form-control" maxlength="50" required />
     </div>
-    <div class="mb-3">
-        <label asp-for="Password" class="form-label"></label>
-        <input asp-for="Password" class="form-control" autocomplete="new-password" />
-        <div class="form-text">10 caractères minimum.</div>
-    </div>
-    <button type="submit" class="btn btn-primary">Créer le compte</button>
+    <button type="submit" class="btn btn-primary">Commencer</button>
 </form>

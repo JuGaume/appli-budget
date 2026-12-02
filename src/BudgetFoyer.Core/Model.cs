@@ -62,3 +62,11 @@ public class CategoryActual
     public int CategoryId { get; set; }
     public decimal Amount { get; set; }
 }
+
+/// <summary>A local household profile (no password): one per <see cref="Member"/>.</summary>
+public class Profile
+{
+    public int Id { get; set; }
+    public Member Member { get; set; }
+    public string DisplayName { get; set; } = "";
+}

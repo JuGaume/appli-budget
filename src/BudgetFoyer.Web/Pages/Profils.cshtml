@@ -1,0 +1,26 @@
+@page
+@model ProfilsModel
+@{
+    ViewData["Title"] = "Profils";
+}
+
+<h1>Profils</h1>
+<p>Les deux prénoms affichés dans l'application.</p>
+
+@if (Model.Saved)
+{
+    <div class="alert alert-success col-md-5">Prénoms enregistrés.</div>
+}
+
+<form method="post" class="col-md-5">
+    <div asp-validation-summary="All" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="NameA" class="form-label"></label>
+        <input asp-for="NameA" class="form-control" maxlength="50" required />
+    </div>
+    <div class="mb-3">
+        <label asp-for="NameB" class="form-label"></label>
+        <input asp-for="NameB" class="form-control" maxlength="50" required />
+    </div>
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+</form>

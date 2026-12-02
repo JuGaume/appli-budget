@@ -16,7 +16,7 @@ public class FixWaveTests
         try
         {
             using var f = new TestWebFactory();
-            await f.CreateAuthenticatedClientAsync();
+            await f.CreateClientWithProfilesAsync();
             var config = f.Services.GetRequiredService<IConfiguration>();
             Assert.Equal(url, config["urls"]);    // env var resolves to the host "urls" setting
         }
@@ -27,7 +27,7 @@ public class FixWaveTests
     public void Service_unit_declares_listen_address_and_no_appsettings_urls()
     {
         var root = FindRepoRoot();
-        Assert.Contains("Environment=ASPNETCORE_URLS=http://0.0.0.0:5080",
+        Assert.Contains("Environment=ASPNETCORE_URLS=http://127.0.0.1:5080",
             File.ReadAllText(Path.Combine(root, "deploy", "budget-foyer.service")));
         Assert.DoesNotContain("\"Urls\"",
             File.ReadAllText(Path.Combine(root, "src", "BudgetFoyer.Web", "appsettings.json")));
@@ -45,7 +45,7 @@ public class FixWaveTests
     public async Task Incomes_list_and_edit_show_display_names_not_raw_A_B()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         using (var scope = f.Services.CreateScope())
             await scope.ServiceProvider.GetRequiredService<BudgetRepository>().AddAsync(new Income
             { Member = Member.A, Label = "Salaire", MonthlyAmount = 2000m, Start = new YearMonth(2026, 1) });
@@ -63,7 +63,7 @@ public class FixWaveTests
     public async Task Contributions_prefill_planned_from_latest_earlier_month_without_saving()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         using (var scope = f.Services.CreateScope())
         {
             var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();

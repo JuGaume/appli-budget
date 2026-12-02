@@ -28,7 +28,7 @@ public class ExceptionalPagesTests
     public async Task Exceptional_quick_add_appears_in_chosen_month_only_and_parses_comma()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
 
         var r = await TestWebFactory.PostFormAsync(c, "/Exceptional?handler=Add&month=2026-11", Quick(), tokenPage: "/Exceptional?month=2026-11");
         Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
@@ -50,7 +50,7 @@ public class ExceptionalPagesTests
     public async Task Exceptional_invalid_amount_is_rejected(string amount)
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
 
         var r = await TestWebFactory.PostFormAsync(c, "/Exceptional?handler=Add&month=2026-11", Quick(amount: amount), tokenPage: "/Exceptional?month=2026-11");
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
@@ -62,7 +62,7 @@ public class ExceptionalPagesTests
     public async Task Exceptional_empty_label_is_rejected()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
 
         var r = await TestWebFactory.PostFormAsync(c, "/Exceptional?handler=Add&month=2026-11", Quick(label: " "), tokenPage: "/Exceptional?month=2026-11");
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
@@ -74,7 +74,7 @@ public class ExceptionalPagesTests
     public async Task Exceptional_edit_and_delete()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         await TestWebFactory.PostFormAsync(c, "/Exceptional?handler=Add&month=2026-11", Quick(), tokenPage: "/Exceptional?month=2026-11");
         var id = (await LoadAsync(f)).Exceptional.Single().Id;
 
@@ -98,7 +98,7 @@ public class ExceptionalPagesTests
     public async Task Exceptional_edit_unknown_id_is_404()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync("/Exceptional/Edit?id=999")).StatusCode);
     }
 
@@ -118,7 +118,7 @@ public class ExceptionalPagesTests
     public async Task Actuals_set_then_cleared_deletes_row_and_zero_is_kept()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         const string url = "/Actuals?month=2026-11";
 
         var r = await TestWebFactory.PostFormAsync(c, url, await ActualsFormAsync(f, id => id == 1 ? "123,45" : id == 2 ? "0" : ""));
@@ -141,7 +141,7 @@ public class ExceptionalPagesTests
     public async Task Actuals_negative_amount_rejected_and_nothing_saved()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
 
         var r = await TestWebFactory.PostFormAsync(c, "/Actuals?month=2026-11", await ActualsFormAsync(f, id => id == 1 ? "50" : id == 2 ? "-5" : ""));
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);

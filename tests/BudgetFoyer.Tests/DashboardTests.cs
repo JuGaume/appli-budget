@@ -22,7 +22,7 @@ public class DashboardTests
     public async Task Empty_database_shows_no_contribution_message_and_zero_totals()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         var text = await GetAsync(c, "/?month=2026-11");
         Assert.Contains("Aucune contribution saisie pour ce mois", text);
         Assert.DoesNotContain("Comptes équilibrés", text);
@@ -35,7 +35,7 @@ public class DashboardTests
     public async Task Known_contributions_produce_settlement_sentence_with_display_names()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         using (var scope = f.Services.CreateScope())
         {
             var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
@@ -51,7 +51,7 @@ public class DashboardTests
     public async Task Invalid_month_falls_back_to_current_month()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         var text = await GetAsync(c, "/?month=2026-13");
         Assert.Contains(new YearMonth(DateTime.Today.Year, DateTime.Today.Month).ToString(), text);
     }
@@ -60,7 +60,7 @@ public class DashboardTests
     public async Task Forecast_lists_twelve_months()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         var html = await (await c.GetAsync("/Forecast?from=2026-11")).Content.ReadAsStringAsync();
         Assert.Equal(12, Regex.Matches(html, "<tr data-month=").Count);
         Assert.Contains("2026-11", html);
@@ -71,7 +71,7 @@ public class DashboardTests
     public async Task Privacy_page_is_gone()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync("/Privacy")).StatusCode);
     }
 
@@ -79,7 +79,7 @@ public class DashboardTests
     public async Task Equal_contributions_show_balanced_accounts()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         using (var scope = f.Services.CreateScope())
         {
             var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
@@ -94,7 +94,7 @@ public class DashboardTests
     public async Task Line_with_actual_shows_hint_that_actual_replaces_planned()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         var without = await GetAsync(c, "/?month=2026-11");
         Assert.DoesNotContain("réel saisi", without);
         using (var scope = f.Services.CreateScope())

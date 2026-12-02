@@ -25,7 +25,7 @@ public class RecurringPagesTests
     public async Task Recurring_valid_creation_redirects_and_appears_in_list()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
 
         var r = await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", Recurring("Abonnement piscine", "120", "12"));
         Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
@@ -47,7 +47,7 @@ public class RecurringPagesTests
     public async Task Recurring_invalid_input_shows_error_and_saves_nothing(string amount, string start, string end, string expected)
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
 
         var r = await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", Recurring(amount: amount, start: start, end: end));
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
@@ -59,7 +59,7 @@ public class RecurringPagesTests
     public async Task Recurring_empty_label_and_invalid_period_are_rejected()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
 
         var r1 = await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", Recurring(label: " "));
         Assert.Contains("libellé est obligatoire", WebUtility.HtmlDecode(await r1.Content.ReadAsStringAsync()));
@@ -74,7 +74,7 @@ public class RecurringPagesTests
     public async Task Recurring_accepts_comma_and_dot_decimals(string amount)
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
 
         var r = await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", Recurring(amount: amount));
         Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
@@ -85,7 +85,7 @@ public class RecurringPagesTests
     public async Task Recurring_can_be_edited_and_deleted()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", Recurring("Ancien"));
         var id = (await LoadAsync(f)).Recurring.Single().Id;
 
@@ -104,7 +104,7 @@ public class RecurringPagesTests
     public async Task Incomes_create_shows_in_list_and_validates()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync("bob");
+        var c = await f.CreateClientWithProfilesAsync();
 
         var bad = await TestWebFactory.PostFormAsync(c, "/Incomes/Edit",
             new() { ["Member"] = "1", ["Label"] = "Salaire", ["Amount"] = "0", ["Start"] = "2026-01", ["End"] = "" });
@@ -129,7 +129,7 @@ public class RecurringPagesTests
     public async Task Contributions_empty_actual_falls_back_to_planned_and_updates_existing_row()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         var form = () => new Dictionary<string, string>
         {
             ["PlannedA"] = "1000", ["ActualA"] = "", ["PlannedB"] = "800,50", ["ActualB"] = "750",
@@ -164,7 +164,7 @@ public class RecurringPagesTests
     public async Task Contributions_invalid_month_falls_back_to_current_month()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         var r = await c.GetAsync("/Contributions?month=pas-un-mois");
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Contains($"value=\"{YearMonth.Parse(DateTime.Today.ToString("yyyy-MM"))}\"", await r.Content.ReadAsStringAsync());
@@ -174,7 +174,7 @@ public class RecurringPagesTests
     public async Task Menu_links_are_present()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         var html = await (await c.GetAsync("/Recurring")).Content.ReadAsStringAsync();
         Assert.Contains("Dépenses habituelles", html);
         Assert.Contains("Revenus", html);
@@ -205,7 +205,7 @@ public class RecurringPagesTests
     public async Task Recurring_amount_with_three_decimals_is_rejected_not_rounded()
     {
         using var f = new TestWebFactory();
-        var c = await f.CreateAuthenticatedClientAsync();
+        var c = await f.CreateClientWithProfilesAsync();
         var r = await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", Recurring(amount: "1.200"));
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Empty((await LoadAsync(f)).Recurring);

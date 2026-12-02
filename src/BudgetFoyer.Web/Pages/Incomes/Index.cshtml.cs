@@ -1,12 +1,11 @@
 using BudgetFoyer.Core;
 using BudgetFoyer.Data;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace BudgetFoyer.Web.Pages.Incomes;
 
-public class IndexModel(BudgetRepository repo, UserManager<ApplicationUser> users) : PageModel
+public class IndexModel(BudgetRepository repo) : PageModel
 {
     public IReadOnlyList<Income> Items { get; private set; } = [];
 
@@ -17,7 +16,7 @@ public class IndexModel(BudgetRepository repo, UserManager<ApplicationUser> user
 
     public async Task OnGetAsync()
     {
-        (NameA, NameB) = await MemberNames.LoadAsync(users);
+        (NameA, NameB) = await MemberNames.LoadAsync(repo);
         Items = (await repo.LoadAsync()).Incomes.OrderBy(i => i.Member).ThenBy(i => i.Label).ToList();
     }
 

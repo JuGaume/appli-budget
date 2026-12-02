@@ -1,15 +1,15 @@
 # Déploiement sur le portable Linux
 
-Ce guide installe Budget Foyer sur un portable Linux (Debian/Ubuntu ; équivalents Fedora indiqués) pour
-qu'il soit accessible depuis les téléphones et ordinateurs du foyer, sur le réseau local, en HTTP.
+Ce guide installe Budget Foyer sur un portable Linux (Debian/Ubuntu ; équivalents Fedora indiqués) comme
+service qui démarre avec la machine. L'application est **locale uniquement** : elle n'écoute que sur
+`127.0.0.1:5080` et s'utilise depuis un navigateur de ce même portable (`http://localhost:5080`).
+Il n'y a ni compte ni mot de passe : seulement deux profils (les prénoms du foyer).
 
-> **Attention : l'application ne parle qu'en HTTP, sans chiffrement.**
-> Ne l'exposez jamais sur Internet (pas de redirection de port sur la box, pas de tunnel public).
-> Elle est prévue pour le réseau local uniquement ; limitez aussi l'accès par le pare-feu (étape 7).
+> Pour l'utiliser sous Windows ou simplement l'essayer, voir « Sous Windows » dans le [README](../README.md).
 
 ## 1. Prérequis
 
-- Un portable x86_64 avec Debian/Ubuntu (ou Fedora), `sudo`, et une adresse IP fixe ou réservée sur la box.
+- Un portable x86_64 avec Debian/Ubuntu (ou Fedora) et `sudo`.
 - Le dépôt du projet cloné sur le portable (par exemple dans `~/appli-budget`).
 - Le SDK .NET 10 pour publier (sur le portable ou sur un autre poste), et le runtime ASP.NET Core 10 pour exécuter.
 
@@ -78,11 +78,9 @@ sudo chmod 600 /etc/budget-foyer.env
 Le fichier est lu par systemd (`EnvironmentFile`) : mettez la phrase telle quelle, sans guillemets superflus
 (systemd les interprète), et sur une seule ligne.
 
-Autres réglages possibles (mêmes noms avec `__`) : `Backup__IntervalHours` (24 par défaut),
-`ASPNETCORE_URLS` pour changer l'adresse d'écoute. Elle est fixée à `http://0.0.0.0:5080` dans le service
-(`Environment=ASPNETCORE_URLS=...` de `/etc/systemd/system/budget-foyer.service`) ; pour la changer, ajoutez
-`ASPNETCORE_URLS=http://0.0.0.0:8080` à `/etc/budget-foyer.env` (le fichier d'environnement l'emporte sur le service) ou modifiez
-la ligne du service, puis `sudo systemctl daemon-reload && sudo systemctl restart budget-foyer`. Pensez à adapter le pare-feu (section 7).
+Autre réglage possible (même nom avec `__`) : `Backup__IntervalHours` (24 par défaut).
+L'adresse d'écoute est fixée à `http://127.0.0.1:5080` dans le service (`Environment=ASPNETCORE_URLS=...` de
+`/etc/systemd/system/budget-foyer.service`) : ne la changez pas, l'application n'a pas d'authentification.
 Une sauvegarde est faite une minute après chaque démarrage puis toutes les 24 h ; les 30 plus récentes sont conservées.
 
 ## 5. Activer le service
@@ -98,30 +96,14 @@ curl http://localhost:5080/health    # doit répondre : ok
 
 ## 6. Première visite
 
-Depuis un navigateur du réseau : `http://<adresse-du-portable>:5080`. Tant que les deux comptes n'existent pas,
-vous êtes redirigés vers `/Setup`, qui crée les 2 comptes (un par membre du foyer, mot de passe de 10 caractères minimum).
-**Créez les deux comptes immédiatement après le premier démarrage** : tant que le second compte n'existe pas,
-`/Setup` reste ouverte à tout le réseau local. Une fois les deux comptes créés, la page `/Setup` n'est plus utilisable.
+Sur le portable, ouvrez `http://localhost:5080` dans un navigateur. À la première visite, l'application vous
+redirige vers `/Setup` et demande les deux prénoms du foyer (profil A et profil B ; 50 caractères maximum,
+différents). Une fois créés, `/Setup` n'est plus utilisable ; les prénoms se modifient ensuite dans la page « Profils ».
 
-## 7. Pare-feu limité au réseau local
+## 7. Pare-feu
 
-Ubuntu/Debian (`ufw`) — adaptez le sous-réseau à votre box :
-
-```bash
-sudo ufw allow from 192.168.1.0/24 to any port 5080 proto tcp
-sudo ufw allow OpenSSH      # si vous administrez à distance, AVANT d'activer
-sudo ufw enable
-sudo ufw status
-```
-
-Fedora (`firewalld`) :
-
-```bash
-sudo firewall-cmd --permanent --add-rich-rule='rule family="ipv4" source address="192.168.1.0/24" port port="5080" protocol="tcp" accept'
-sudo firewall-cmd --reload
-```
-
-Ne créez aucune règle de redirection de port (NAT) sur la box vers ce portable.
+Rien à ouvrir : l'application n'écoute que sur la machine elle-même (`127.0.0.1`), elle n'est donc pas
+joignable depuis le réseau. N'ajoutez aucune règle de pare-feu ni de redirection de port (NAT) sur la box.
 
 ## 8. Synchroniser les sauvegardes avec Google Drive (rclone)
 
@@ -204,7 +186,7 @@ sudo systemctl start budget-foyer
 
 La commande affiche `Restauration terminée : …` (code de sortie 0) ou `Échec de la restauration : …`
 (code 1, base inchangée : mauvaise phrase secrète, fichier altéré ou tronqué). Elle ne démarre pas le serveur web.
-Les clés de session (`data/keys`) ne font pas partie des sauvegardes : après une restauration, il suffit de se reconnecter.
+Les clés de protection des données (`data/keys`, utilisées par les formulaires) ne font pas partie des sauvegardes : elles sont recréées automatiquement, sans conséquence.
 
 ## 10. Mettre à jour l'application
 
@@ -216,6 +198,6 @@ sudo rsync -a --chown=root:root --delete --exclude /data/ --chmod=D755,F644 ~/bu
 sudo systemctl start budget-foyer
 ```
 
-Les migrations de base de données s'appliquent automatiquement au démarrage. Le dossier `data/` (base et clés de session) et les
-sauvegardes ne sont pas touchés : les utilisateurs restent connectés après une mise à jour. Pensez à vérifier `journalctl -u budget-foyer -n 50` et
+Les migrations de base de données s'appliquent automatiquement au démarrage. Le dossier `data/` (base et clés) et les
+sauvegardes ne sont pas touchés. Si la base contenait d'anciens comptes avec mot de passe, la migration les remplace par deux profils en gardant leurs prénoms. Pensez à vérifier `journalctl -u budget-foyer -n 50` et
 `curl http://localhost:5080/health` après la mise à jour.

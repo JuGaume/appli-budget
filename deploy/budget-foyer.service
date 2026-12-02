@@ -10,7 +10,7 @@ WorkingDirectory=/opt/budget-foyer
 ExecStart=/usr/bin/dotnet /opt/budget-foyer/BudgetFoyer.Web.dll
 EnvironmentFile=/etc/budget-foyer.env
 Environment=ASPNETCORE_ENVIRONMENT=Production
-Environment=ASPNETCORE_URLS=http://0.0.0.0:5080
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5080
 Restart=on-failure
 RestartSec=5
 

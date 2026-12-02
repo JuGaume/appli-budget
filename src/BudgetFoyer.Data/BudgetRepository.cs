@@ -18,6 +18,23 @@ public class BudgetRepository(BudgetDbContext db)
     public async Task<IReadOnlyList<Category>> GetCategoriesAsync() =>
         await db.Categories.AsNoTracking().OrderBy(c => c.Id).ToListAsync();
 
+    public async Task<IReadOnlyList<Profile>> GetProfilesAsync() =>
+        await db.Profiles.AsNoTracking().OrderBy(p => p.Member).ToListAsync();
+
+    /// <summary>Creates or renames both profiles (A and B) in one save.</summary>
+    public async Task SaveProfilesAsync(string nameA, string nameB)
+    {
+        var existing = await db.Profiles.ToListAsync();
+        foreach (var (member, name) in new[] { (Member.A, nameA), (Member.B, nameB) })
+        {
+            var profile = existing.FirstOrDefault(p => p.Member == member);
+            if (profile is null) db.Profiles.Add(new Profile { Member = member, DisplayName = name });
+            else profile.DisplayName = name;
+        }
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+    }
+
     public async Task SeedCategoriesAsync()
     {
         var existing = await db.Categories.Select(c => c.Name).ToListAsync();

@@ -48,8 +48,8 @@ public sealed class DeploymentTests : IDisposable
     {
         var dbPath = Path.Combine(_root, "data", "budget.db");
         using var factory = new DirectoryFactory($"Data Source={dbPath}");
-        // The login page issues an antiforgery token, which forces creation of a key.
-        var response = await factory.CreateClient().GetAsync("/Login");
+        // The setup page issues an antiforgery token, which forces creation of a key.
+        var response = await factory.CreateClient().GetAsync("/Setup");
         Assert.True(response.IsSuccessStatusCode);
 
         var keys = Path.Combine(_root, "data", "keys");

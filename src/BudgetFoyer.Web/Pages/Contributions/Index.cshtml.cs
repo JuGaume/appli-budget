@@ -1,13 +1,12 @@
 using BudgetFoyer.Core;
 using BudgetFoyer.Data;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 
 namespace BudgetFoyer.Web.Pages.Contributions;
 
-public class IndexModel(BudgetRepository repo, UserManager<ApplicationUser> users) : PageModel
+public class IndexModel(BudgetRepository repo) : PageModel
 {
     [BindProperty(SupportsGet = true, Name = "month")] public string? MonthText { get; set; }
 
@@ -91,6 +90,6 @@ public class IndexModel(BudgetRepository repo, UserManager<ApplicationUser> user
     private async Task InitAsync()
     {
         Month = CurrentMonth.Resolve(MonthText);
-        (NameA, NameB) = await MemberNames.LoadAsync(users);
+        (NameA, NameB) = await MemberNames.LoadAsync(repo);
     }
 }

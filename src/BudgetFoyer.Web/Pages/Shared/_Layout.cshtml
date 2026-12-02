@@ -38,14 +38,10 @@
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-page="/Actuals/Index">Totaux réels</a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-page="/Profils">Profils</a>
+                        </li>
                     </ul>
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        <form method="post" asp-page="/Logout" class="d-flex align-items-center gap-2">
-                            <span class="text-muted">@User.FindFirst("display_name")?.Value</span>
-                            <button type="submit" class="btn btn-sm btn-outline-secondary">Se déconnecter</button>
-                        </form>
-                    }
                 </div>
             </div>
         </nav>

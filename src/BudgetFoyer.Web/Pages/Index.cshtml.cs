@@ -1,12 +1,11 @@
 using BudgetFoyer.Core;
 using BudgetFoyer.Data;
-using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace BudgetFoyer.Web.Pages;
 
-public class IndexModel(BudgetRepository repo, UserManager<ApplicationUser> users) : PageModel
+public class IndexModel(BudgetRepository repo) : PageModel
 {
     [BindProperty(SupportsGet = true, Name = "month")] public string? MonthText { get; set; }
 
@@ -26,7 +25,7 @@ public class IndexModel(BudgetRepository repo, UserManager<ApplicationUser> user
         Categories = await repo.GetCategoriesAsync();
         Budget = BudgetCalculator.ForMonth(data, Month);
 
-        var (nameA, nameB) = await MemberNames.LoadAsync(users);
+        var (nameA, nameB) = await MemberNames.LoadAsync(repo);
         var s = SettlementCalculator.ForMonth(data.Contributions, Month);
         string Name(Member? m) => m == Member.A ? nameA : nameB;
         SettlementText = !data.Contributions.Any(c => c.Month == Month)

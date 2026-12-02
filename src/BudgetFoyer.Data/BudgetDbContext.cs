@@ -1,13 +1,13 @@
 using BudgetFoyer.Core;
-using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace BudgetFoyer.Data;
 
 public class BudgetDbContext(DbContextOptions<BudgetDbContext> options)
-    : IdentityDbContext<ApplicationUser>(options)
+    : DbContext(options)
 {
+    public DbSet<Profile> Profiles => Set<Profile>();
     public DbSet<Category> Categories => Set<Category>();
     public DbSet<RecurringExpense> RecurringExpenses => Set<RecurringExpense>();
     public DbSet<Income> Incomes => Set<Income>();
@@ -23,7 +23,12 @@ public class BudgetDbContext(DbContextOptions<BudgetDbContext> options)
 
     protected override void OnModelCreating(ModelBuilder b)
     {
-        base.OnModelCreating(b);
+        b.Entity<Profile>(e =>
+        {
+            e.Property(x => x.Member).HasConversion<int>();
+            e.Property(x => x.DisplayName).IsRequired().HasMaxLength(50);
+            e.HasIndex(x => x.Member).IsUnique();
+        });
 
         b.Entity<Category>(e =>
         {
