@@ -5,7 +5,15 @@
 }
 
 <h1>Dépenses habituelles</h1>
-<p><a asp-page="Edit" class="btn btn-primary">Ajouter une dépense</a></p>
+@if (Model.Imported is { } imported)
+{
+    <div class="alert alert-success">@imported @if (imported == 1) {<text>dépense importée.</text>} else {<text>dépenses importées.</text>}</div>
+}
+<p>
+    <a asp-page="Edit" class="btn btn-primary">Ajouter une dépense</a>
+    <a asp-page="Import" asp-page-handler="Template" class="btn btn-outline-secondary">Télécharger le modèle Excel</a>
+    <a asp-page="Import" class="btn btn-outline-secondary">Importer depuis Excel</a>
+</p>
 
 @if (Model.Items.Count == 0)
 {

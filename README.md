@@ -12,6 +12,7 @@ Structure : Core (domaine), Data (persistance), Web (interface), Tests.
 - Pas de compte ni de mot de passe : à la première visite, l'application demande les deux prénoms du foyer (page `/Setup`) ; ils se modifient ensuite dans « Profils ».
 - Base SQLite créée et migrée automatiquement au démarrage.
 - Trois comptes : commun, et un compte personnel par membre, avec soldes de fin de mois et règlement des dépenses du foyer payées depuis un compte personnel.
+- Dépenses habituelles : import en masse depuis un modèle Excel (page « Importer depuis Excel », avec aperçu avant validation).
 - Sauvegardes chiffrées (AES-256-GCM) dans un dossier local, synchronisable avec Google Drive via rclone.
 
 ## Déploiement

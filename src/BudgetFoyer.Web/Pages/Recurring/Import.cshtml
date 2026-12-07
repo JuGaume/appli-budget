@@ -1,0 +1,69 @@
+@page
+@model BudgetFoyer.Web.Pages.Recurring.ImportModel
+@{
+    ViewData["Title"] = "Importer des dépenses habituelles";
+}
+
+<h1>Importer des dépenses habituelles</h1>
+<p><a asp-page="Index">&larr; Retour aux dépenses habituelles</a></p>
+
+@if (Model.Errors.Count > 0)
+{
+    <div class="alert alert-danger">
+        @if (Model.Errors.Count == 1 && Model.Errors[0] == ImportModel.FileMessage)
+        {
+            <p class="mb-0">@Model.Errors[0]</p>
+        }
+        else
+        {
+            <p class="fw-bold">Le fichier contient des erreurs — rien n'a été importé</p>
+            <ul class="mb-0">
+                @foreach (var e in Model.Errors)
+                {
+                    <li>@e</li>
+                }
+            </ul>
+        }
+    </div>
+}
+
+@if (Model.Preview.Count > 0)
+{
+    <table class="table">
+        <thead>
+            <tr><th>Libellé</th><th>Catégorie</th><th class="text-end">Montant</th><th>Période</th><th>Début</th><th>Fin</th><th>Compte</th><th>Foyer</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var p in Model.Preview)
+        {
+            var r = p.Item;
+            <tr>
+                <td>@r.Label@if (p.Exists) { <span class="badge text-bg-warning ms-1">déjà présente</span> }</td>
+                <td>@(Model.CategoryNames.GetValueOrDefault(r.CategoryId, "?"))</td>
+                <td class="text-end">@Fr.Money(r.Amount)</td>
+                <td>@Fr.PeriodLabel(r.PeriodMonths)</td>
+                <td>@r.Start</td>
+                <td>@(r.End?.ToString() ?? "")</td>
+                <td>@AccountNames.Label(r.Account, Model.NameA, Model.NameB)</td>
+                <td>@(r.IsHousehold ? "Oui" : "Non")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    <form method="post" asp-page-handler="Confirm">
+        <input type="hidden" name="FileBase64" value="@Model.PreviewFile" />
+        <button type="submit" class="btn btn-primary">Importer @Model.Preview.Count @if (Model.Preview.Count == 1) {<text>dépense</text>} else {<text>dépenses</text>}</button>
+        <a asp-page="Import" class="btn btn-outline-secondary">Annuler</a>
+    </form>
+}
+else
+{
+    <p>Remplissez le modèle Excel, puis envoyez-le ici. Vous verrez un aperçu avant l'import.</p>
+    <p><a asp-page="Import" asp-page-handler="Template">Télécharger le modèle</a></p>
+    <form method="post" asp-page-handler="Check" enctype="multipart/form-data">
+        <div class="mb-3">
+            <input type="file" name="Upload" accept=".xlsx" class="form-control" />
+        </div>
+        <button type="submit" class="btn btn-primary">Vérifier le fichier</button>
+    </form>
+}

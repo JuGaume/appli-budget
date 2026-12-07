@@ -13,8 +13,11 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public string NameA { get; private set; } = "A";
     public string NameB { get; private set; } = "B";
 
+    public int? Imported { get; private set; }
+
     public async Task OnGetAsync()
     {
+        if (TempData["Imported"] is int n) Imported = n;
         (NameA, NameB) = await MemberNames.LoadAsync(repo);
         Items = (await repo.LoadAsync()).Recurring.OrderBy(r => r.Label).ToList();
         CategoryNames = (await repo.GetCategoriesAsync()).ToDictionary(c => c.Id, c => c.Name);
