@@ -4,3 +4,4 @@ obj/
 data/
 *.db
 backups/
+.worktrees/
