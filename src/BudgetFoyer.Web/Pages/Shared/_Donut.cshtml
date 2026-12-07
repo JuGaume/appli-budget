@@ -9,6 +9,8 @@
     var summary = string.Join(", ", Model.Slices.Select(s => $"{s.Label} {Fr.Money(s.Amount)} ({s.Percent} %)"));
 }
 <div class="d-flex flex-wrap align-items-center gap-4">
+    @if (!Model.IsEmpty)
+    {
     <svg viewBox="0 0 200 200" width="200" height="200" role="img"
          aria-label="Répartition des dépenses du foyer : @summary" style="max-width:100%;height:auto">
         <g transform="rotate(-90 100 100)">
@@ -22,6 +24,7 @@
         </g>
         <text x="100" y="100" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="700" fill="currentColor">@Fr.Money(Model.Total)</text>
     </svg>
+    }
     <ul class="list-unstyled mb-0 flex-grow-1">
     @foreach (var s in Model.Slices)
     {

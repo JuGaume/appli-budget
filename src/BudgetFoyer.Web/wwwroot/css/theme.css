@@ -32,6 +32,8 @@
   --bs-border-radius-lg: 16px;
   --bs-success: var(--bf-up);
   --bs-danger: var(--bf-down);
+  --bs-success-rgb: 15, 122, 79;
+  --bs-danger-rgb: 180, 35, 24;
 }
 
 body {

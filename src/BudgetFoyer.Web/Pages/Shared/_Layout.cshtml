@@ -20,6 +20,8 @@
         var comptes = IsPage("/Comptes");
         var depenses = IsPage("/Recurring") || IsPage("/Exceptional") || IsPage("/Actuals");
         var currentAccount = Context.Request.Query["account"].ToString();
+        if (string.IsNullOrEmpty(currentAccount)) currentAccount = "Common";
+        bool Acc(string key) => comptes && string.Equals(currentAccount, key, StringComparison.OrdinalIgnoreCase);
         string Act(bool on) => on ? " active" : "";
         string? Cur(bool on) => on ? "page" : null;
     }
@@ -37,11 +39,11 @@
                             <a class="nav-link@(Act(home))" aria-current="@Cur(home)" asp-area="" asp-page="/Index">Accueil</a>
                         </li>
                         <li class="nav-item dropdown">
-                            <a class="nav-link dropdown-toggle@(Act(comptes))" aria-current="@Cur(comptes)" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Comptes</a>
+                            <a class="nav-link dropdown-toggle@(Act(comptes))" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Comptes</a>
                             <ul class="dropdown-menu">
-                                <li><a class="dropdown-item@(Act(comptes && currentAccount == "Common"))" asp-area="" asp-page="/Comptes/Index" asp-route-account="Common">Compte commun</a></li>
-                                <li><a class="dropdown-item@(Act(comptes && currentAccount == "A"))" asp-area="" asp-page="/Comptes/Index" asp-route-account="A">Compte de @navA</a></li>
-                                <li><a class="dropdown-item@(Act(comptes && currentAccount == "B"))" asp-area="" asp-page="/Comptes/Index" asp-route-account="B">Compte de @navB</a></li>
+                                <li><a class="dropdown-item@(Act(Acc("Common")))" aria-current="@Cur(Acc("Common"))" asp-area="" asp-page="/Comptes/Index" asp-route-account="Common">Compte commun</a></li>
+                                <li><a class="dropdown-item@(Act(Acc("A")))" aria-current="@Cur(Acc("A"))" asp-area="" asp-page="/Comptes/Index" asp-route-account="A">Compte de @navA</a></li>
+                                <li><a class="dropdown-item@(Act(Acc("B")))" aria-current="@Cur(Acc("B"))" asp-area="" asp-page="/Comptes/Index" asp-route-account="B">Compte de @navB</a></li>
                             </ul>
                         </li>
                         <li class="nav-item dropdown">

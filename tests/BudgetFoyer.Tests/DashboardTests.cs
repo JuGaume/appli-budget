@@ -297,6 +297,27 @@ public class DashboardTests
     }
 
     [Fact]
+    public async Task Home_OnlyNegativeCategory_ListsItWithoutRing()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        string name = "";
+        await SeedAsync(f, async repo =>
+        {
+            var cat = (await repo.GetCategoriesAsync())[0];
+            name = cat.Name;
+            await repo.AddAsync(new CategoryActual { Month = new YearMonth(2026, 11), CategoryId = cat.Id, Amount = -50m });
+        });
+        var html = await (await c.GetAsync("/?month=2026-11")).Content.ReadAsStringAsync();
+        var text = Normalize(html);
+        var card = Section(text, "Où part l'argent", "Le mois en bref");
+        Assert.Contains(Normalize(name), card);
+        Assert.Contains("Total du foyer :", card);
+        Assert.DoesNotContain("<circle", html);
+        Assert.DoesNotContain("Aucune dépense ce mois-ci", html);
+    }
+
+    [Fact]
     public async Task Home_MonthLinks_WorkWithAndWithoutHtmx()
     {
         using var f = new TestWebFactory();
@@ -306,6 +327,8 @@ public class DashboardTests
         Assert.Matches("hx-get=\"/?\\?month=2026-10\"", html);
         Assert.Contains("hx-target=\"#home-content\"", html);
         Assert.Contains("hx-push-url=\"true\"", html);
+        Assert.Contains("id=\"home-prev\"", html);
+        Assert.Contains("id=\"home-next\"", html);
         var req = new HttpRequestMessage(HttpMethod.Get, "/?month=2026-11");
         req.Headers.Add("HX-Request", "true");
         var r = await c.SendAsync(req);
@@ -318,10 +341,18 @@ public class DashboardTests
     {
         using var f = new TestWebFactory();
         var c = await f.CreateClientWithProfilesAsync();
+        string name = "";
+        await SeedAsync(f, async repo =>
+        {
+            var cat = (await repo.GetCategoriesAsync())[0];
+            name = cat.Name;
+            await repo.AddAsync(new CategoryActual { Month = new YearMonth(2026, 11), CategoryId = cat.Id, Amount = 120m });
+        });
         var text = await GetAsync(c, "/?month=2026-11");
         Assert.Contains("<details", text);
         Assert.Contains("Voir le détail par catégorie", text);
-        var cat = (await (await c.GetAsync("/?month=2026-11")).Content.ReadAsStringAsync());
-        Assert.Contains("Perso (foyer)", cat);
+        Assert.Contains("Perso (foyer)", text);
+        var details = Section(text, "<details", "</details>");
+        Assert.Contains(Normalize(name), details);
     }
 }

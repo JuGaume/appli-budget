@@ -5,15 +5,14 @@
     ViewData["Title"] = "Tableau de bord";
     var prevUrl = Url.Page("Index", new { month = Model.Month.AddMonths(-1).ToString() });
     var nextUrl = Url.Page("Index", new { month = Model.Month.AddMonths(1).ToString() });
-    var household = Model.Budget.Lines.Sum(l => l.Total);
 }
 
 <div id="home-content">
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <h1 class="bf-page-title mb-0">@Model.MonthTitle</h1>
     <div class="d-flex gap-2">
-        <a href="@prevUrl" hx-get="@prevUrl" hx-select="#home-content" hx-target="#home-content" hx-swap="outerHTML" hx-push-url="true" class="btn btn-sm btn-outline-secondary">&larr; @Model.PreviousLabel</a>
-        <a href="@nextUrl" hx-get="@nextUrl" hx-select="#home-content" hx-target="#home-content" hx-swap="outerHTML" hx-push-url="true" class="btn btn-sm btn-outline-secondary">@Model.NextLabel &rarr;</a>
+        <a id="home-prev" href="@prevUrl" hx-get="@prevUrl" hx-select="#home-content" hx-target="#home-content" hx-swap="outerHTML" hx-push-url="true" class="btn btn-sm btn-outline-secondary">&larr; @Model.PreviousLabel</a>
+        <a id="home-next" href="@nextUrl" hx-get="@nextUrl" hx-select="#home-content" hx-target="#home-content" hx-swap="outerHTML" hx-push-url="true" class="btn btn-sm btn-outline-secondary">@Model.NextLabel &rarr;</a>
     </div>
 </div>
 
@@ -44,7 +43,7 @@
     <div class="col-12 col-lg-7">
         <div class="bf-card h-100">
             <div class="bf-card-title mb-3">Où part l'argent</div>
-            @if (Model.Donut.IsEmpty)
+            @if (Model.Donut.IsEmpty && Model.Donut.Negatives.Count == 0)
             {
                 <p class="bf-muted mb-0">Aucune dépense ce mois-ci</p>
             }
@@ -69,7 +68,7 @@
     </div>
 </div>
 
-<details class="mb-3">
+<details id="home-detail" class="mb-3">
 <summary>Voir le détail par catégorie</summary>
 <div class="table-responsive">
     <table class="table">

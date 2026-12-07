@@ -20,6 +20,25 @@ public class LayoutTests(TestWebFactory factory) : IClassFixture<TestWebFactory>
     }
 
     [Fact]
+    public async Task Layout_ComptesWithoutQuery_HighlightsCommonItem()
+    {
+        var client = await factory.CreateClientWithProfilesAsync();
+        var html = await client.GetStringAsync("/Comptes");
+        Assert.Matches(new Regex(@"<a[^>]*dropdown-item active[^>]*aria-current=""page""[^>]*>\s*Compte commun"), html);
+        Assert.DoesNotMatch(new Regex(@"<a[^>]*dropdown-toggle[^>]*aria-current"), html);
+    }
+
+    [Fact]
+    public async Task Layout_ComptesLowercaseAccount_HighlightsItemWithAriaCurrent()
+    {
+        var client = await factory.CreateClientWithProfilesAsync();
+        var html = await client.GetStringAsync("/Comptes?account=a");
+        Assert.Matches(new Regex(@"<a[^>]*dropdown-item active[^>]*aria-current=""page""[^>]*>\s*Compte de Alice"), html);
+        Assert.DoesNotMatch(new Regex(@"<a[^>]*dropdown-item active[^>]*>\s*Compte commun"), html);
+        Assert.DoesNotMatch(new Regex(@"<a[^>]*dropdown-toggle[^>]*aria-current"), html);
+    }
+
+    [Fact]
     public async Task Layout_HomeActive()
     {
         var client = await factory.CreateClientWithProfilesAsync();
