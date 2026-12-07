@@ -34,6 +34,17 @@ public sealed class BudgetRepositoryTests : IDisposable
     }
 
     [Fact]
+    public async Task AddRange_SavesAllInOneCall()
+    {
+        var cat = await AnyCategoryAsync();
+        await _repo.AddRangeAsync(Enumerable.Range(1, 3).Select(i => new RecurringExpense
+        {
+            Label = "R" + i, CategoryId = cat, Amount = i, PeriodMonths = 1, Start = new YearMonth(2026, 1),
+        }));
+        Assert.Equal(3, (await _repo.LoadAsync()).Recurring.Count);
+    }
+
+    [Fact]
     public async Task LoadAsync_on_empty_database_returns_empty_lists()
     {
         var data = await _repo.LoadAsync();

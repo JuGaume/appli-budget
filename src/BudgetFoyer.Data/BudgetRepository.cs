@@ -63,6 +63,14 @@ public class BudgetRepository(BudgetDbContext db)
         finally { db.Entry(entity).State = EntityState.Detached; }
     }
 
+    /// <summary>Adds all items in a single SaveChanges (one transaction).</summary>
+    public async Task AddRangeAsync(IEnumerable<RecurringExpense> items)
+    {
+        db.RecurringExpenses.AddRange(items);
+        try { await db.SaveChangesAsync(); }
+        finally { db.ChangeTracker.Clear(); }
+    }
+
     public async Task UpdateAsync<T>(T entity) where T : class
     {
         db.Set<T>().Update(entity);
