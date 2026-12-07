@@ -1,5 +1,7 @@
 using BudgetFoyer.Core;
+using System.Text.RegularExpressions;
 using BudgetFoyer.Data;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BudgetFoyer.Tests;
 
@@ -111,5 +113,50 @@ public class ForecastTests
         Assert.Contains("Compte commun", body);
         Assert.Contains("Compte de Alice", body);
         Assert.Contains("Compte de Bob", body);
+    }
+
+    private static async Task<string> CurveBodyAsync()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            await repo.SetOpeningAsync(Account.Common, new YearMonth(2026, 1), 1000);
+            await repo.SetOpeningAsync(Account.A, new YearMonth(2026, 1), 500);
+            await repo.SetOpeningAsync(Account.B, new YearMonth(2026, 4), 200);
+        }
+        return await c.GetStringAsync("/Forecast?from=2026-01");
+    }
+
+    [Fact]
+    public async Task Forecast_ShowsCurveWithThreeSeries()
+    {
+        var body = await CurveBodyAsync();
+        Assert.Contains("Soldes des comptes sur 12 mois", body);
+        Assert.Equal(3, Regex.Matches(body, "<polyline").Count);
+        Assert.Contains("stroke=\"#2F5BEA\"", body);
+        Assert.Contains("stroke=\"#E8873A\"", body);
+        Assert.Contains("stroke=\"#14A39A\"", body);
+        Assert.Contains("role=\"img\"", body);
+        Assert.Matches("aria-label=\"[^\"]*Compte commun", body);
+        Assert.Contains("janv.", body);
+    }
+
+    [Fact]
+    public async Task Forecast_CurveSkipsNotStartedMonths()
+    {
+        var body = await CurveBodyAsync();
+        Assert.Equal(12, Regex.Matches(body, "<circle[^>]*fill=\"#2F5BEA\"").Count);
+        Assert.Equal(9, Regex.Matches(body, "<circle[^>]*fill=\"#14A39A\"").Count);
+    }
+
+    [Fact]
+    public async Task Forecast_TableStillThere()
+    {
+        var body = await CurveBodyAsync();
+        foreach (var h in new[] { "Revenus", "Dépenses", "Cumul", "Compte de Alice", "Compte de Bob" })
+            Assert.Contains(h, body);
+        Assert.Contains("<table", body);
     }
 }

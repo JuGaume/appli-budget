@@ -1,5 +1,6 @@
 using BudgetFoyer.Core;
 using BudgetFoyer.Data;
+using BudgetFoyer.Web.Charts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -11,6 +12,8 @@ public class ForecastModel(BudgetRepository repo) : PageModel
 
     public YearMonth From { get; private set; }
     public IReadOnlyList<ForecastRow> Rows { get; private set; } = [];
+
+    public LineChartModel Curve { get; private set; } = null!;
 
     public string NameA { get; private set; } = "";
     public string NameB { get; private set; } = "";
@@ -33,5 +36,13 @@ public class ForecastModel(BudgetRepository repo) : PageModel
         NoOpeningA = !AccountCalculator.HasOpening(data, Account.A);
         NoOpeningB = !AccountCalculator.HasOpening(data, Account.B);
         Rows = ForecastCalculator.Next12(data, From, CurrentMonth.Resolve(null));
+        Curve = LineChart.Build(
+            Rows.Select(r => new DateTime(r.Month.Year, r.Month.Month, 1).ToString("MMM", Fr.Culture)).ToList(),
+            [
+                new LineSeries("Compte commun", ChartPalette.ForAccount(Account.Common), Rows.Select(r => r.BalanceCommon).ToList()),
+                new LineSeries($"Compte de {NameA}", ChartPalette.ForAccount(Account.A), Rows.Select(r => r.BalanceA).ToList()),
+                new LineSeries($"Compte de {NameB}", ChartPalette.ForAccount(Account.B), Rows.Select(r => r.BalanceB).ToList()),
+            ],
+            600, 240);
     }
 }

@@ -12,6 +12,11 @@
     <a asp-page="Forecast" asp-route-from="@Model.From.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Suivant &raquo;</a>
 </p>
 
+<div class="bf-card mb-4">
+    <h2 class="bf-card-title">Soldes des comptes sur 12 mois</h2>
+    <partial name="_LineChart" model="Model.Curve" />
+</div>
+
 <div class="table-responsive">
     <table class="table">
         <thead>

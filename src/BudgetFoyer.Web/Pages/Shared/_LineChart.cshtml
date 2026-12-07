@@ -1,0 +1,50 @@
+@using System.Globalization
+@using BudgetFoyer.Web
+@using BudgetFoyer.Web.Charts
+@model LineChartModel
+@functions {
+    private static string N(double v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+}
+@{
+    var plotLeft = 56;
+    var plotRight = Model.Width - 12;
+    var summary = string.Join(", ", Model.Series.Select(s => s.Points.Count == 0
+        ? $"{s.Name} sans solde"
+        : $"{s.Name} de {Fr.Money(s.Points[0].Value)} à {Fr.Money(s.Points[^1].Value)}"));
+}
+<svg viewBox="0 0 @N(Model.Width) @N(Model.Height)" width="100%" role="img"
+     aria-label="Soldes de fin de mois des comptes sur 12 mois : @summary" style="max-width:100%;height:auto">
+    @foreach (var t in Model.YTicks)
+    {
+        <line x1="@plotLeft" x2="@N(plotRight)" y1="@N(t.Y)" y2="@N(t.Y)" stroke="#E4E7EC" stroke-width="1" />
+        @:<text x="@(plotLeft - 6)" y="@N(t.Y)" text-anchor="end" dominant-baseline="central" font-size="11" fill="#5B6170">@t.Label</text>
+    }
+    @if (Model.ZeroY is { } zy)
+    {
+        <line x1="@plotLeft" x2="@N(plotRight)" y1="@N(zy)" y2="@N(zy)" stroke="#5B6170" stroke-width="1.5" stroke-dasharray="4 3" />
+    }
+    @foreach (var x in Model.XLabels)
+    {
+        @:<text x="@N(x.X)" y="@N(Model.Height - 8)" text-anchor="middle" font-size="11" fill="#5B6170">@x.Label</text>
+    }
+    @foreach (var s in Model.Series)
+    {
+        @if (s.Points.Count > 1)
+        {
+            <polyline points="@s.Polyline" fill="none" stroke="@s.Color" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+        }
+        @foreach (var p in s.Points)
+        {
+            <circle cx="@N(p.X)" cy="@N(p.Y)" r="3.5" fill="@s.Color"><title>@p.Label</title></circle>
+        }
+    }
+</svg>
+<ul class="list-inline mb-0 mt-2">
+@foreach (var s in Model.Series)
+{
+    <li class="list-inline-item d-inline-flex align-items-center gap-2 me-3">
+        <span style="width:10px;height:10px;border-radius:50%;background:@s.Color;display:inline-block"></span>
+        <span>@s.Name</span>
+    </li>
+}
+</ul>
