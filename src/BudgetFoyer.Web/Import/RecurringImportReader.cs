@@ -33,7 +33,7 @@ public static class RecurringImportReader
                     return Fail("Ce fichier ne suit pas le modèle. Téléchargez le modèle et recopiez-y vos données.");
                 return ReadRows(ws, categories, nameA, nameB);
             }
-            catch (Exception) when (ws is null)
+            catch (Exception)
             {
                 return Fail("Fichier illisible : envoyez un fichier Excel (.xlsx) créé à partir du modèle.");
             }
@@ -126,7 +126,9 @@ public static class RecurringImportReader
         amount = 0;
         if (cell.DataType == XLDataType.Number)
         {
-            var d = (decimal)cell.GetDouble();
+            var raw = cell.GetDouble();
+            if (double.IsNaN(raw) || Math.Abs(raw) > 1e15) return false;
+            var d = (decimal)raw;
             if (Math.Round(d, 2) != d) return false;
             amount = d;
             return true;

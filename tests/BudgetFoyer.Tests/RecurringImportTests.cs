@@ -101,6 +101,20 @@ public class RecurringImportTests
     }
 
     [Fact]
+    public void Read_NumericAmountWithThreeDecimals_IsRejected()
+    {
+        var r = Read(ws => Row(ws, 2, "A", "Courses", 12.505, "Mensuelle", "01/2026", ""));
+        Assert.StartsWith("Ligne 2 : le montant", Assert.Single(r.Errors));
+    }
+
+    [Fact]
+    public void Read_HugeNumericAmount_IsRowErrorNotException()
+    {
+        var r = Read(ws => Row(ws, 2, "A", "Courses", 1E+30, "Mensuelle", "01/2026", ""));
+        Assert.StartsWith("Ligne 2 : le montant", Assert.Single(r.Errors));
+    }
+
+    [Fact]
     public void Read_ReportsAllErrorsWithRowNumbers()
     {
         var r = Read(ws =>
