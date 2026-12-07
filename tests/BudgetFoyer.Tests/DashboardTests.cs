@@ -106,4 +106,53 @@ public class DashboardTests
         var text = await GetAsync(c, "/?month=2026-11");
         Assert.Contains("réel saisi : remplace prévu + exceptionnel", text);
     }
+
+    [Fact]
+    public async Task Dashboard_SettlementCountsHouseholdExpense()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            var cat = (await repo.GetCategoriesAsync())[0];
+            await repo.AddAsync(new Contribution { Member = Member.A, Month = new YearMonth(2026, 11), Planned = 500m });
+            await repo.AddAsync(new Contribution { Member = Member.B, Month = new YearMonth(2026, 11), Planned = 500m });
+            await repo.AddAsync(new ExceptionalExpense { Month = new YearMonth(2026, 11), Label = "x", CategoryId = cat.Id, Amount = 100m, Account = Account.A, IsHousehold = true });
+        }
+        var text = await GetAsync(c, "/?month=2026-11");
+        Assert.Contains("Bob doit 50,00 € à Alice", text);
+        Assert.Contains("Perso (foyer)", text);
+    }
+
+    [Fact]
+    public async Task Dashboard_NoContributionButHouseholdExpense_ShowsSettlement()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            var cat = (await repo.GetCategoriesAsync())[0];
+            await repo.AddAsync(new ExceptionalExpense { Month = new YearMonth(2026, 11), Label = "x", CategoryId = cat.Id, Amount = 100m, Account = Account.A, IsHousehold = true });
+        }
+        var text = await GetAsync(c, "/?month=2026-11");
+        Assert.DoesNotContain("Aucune contribution saisie", text);
+        Assert.Contains("Bob doit 50,00 € à Alice", text);
+    }
+
+    [Fact]
+    public async Task Dashboard_ShowsThreeClosingBalances()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var text = await GetAsync(c, "/?month=2026-11");
+        Assert.Contains("Soldes de fin de mois", text);
+        Assert.Contains("Compte commun", text);
+        Assert.Contains("Compte de Alice", text);
+        Assert.Contains("Compte de Bob", text);
+        var html = await (await c.GetAsync("/?month=2026-11")).Content.ReadAsStringAsync();
+        Assert.Contains("/Comptes?account=Common&amp;month=2026-11", html);
+        Assert.Contains("/Comptes?account=A&amp;month=2026-11", html);
+    }
 }

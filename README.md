@@ -11,6 +11,7 @@ Structure : Core (domaine), Data (persistance), Web (interface), Tests.
 - Local uniquement : l'application n'écoute que sur la machine elle-même (`http://127.0.0.1:5080`, fixé par `ASPNETCORE_URLS` dans le service systemd et par `launchSettings.json` en développement). Ouvrez `http://localhost:5080` sur cette même machine.
 - Pas de compte ni de mot de passe : à la première visite, l'application demande les deux prénoms du foyer (page `/Setup`) ; ils se modifient ensuite dans « Profils ».
 - Base SQLite créée et migrée automatiquement au démarrage.
+- Trois comptes : commun, et un compte personnel par membre, avec soldes de fin de mois et règlement des dépenses du foyer payées depuis un compte personnel.
 - Sauvegardes chiffrées (AES-256-GCM) dans un dossier local, synchronisable avec Google Drive via rclone.
 
 ## Déploiement
