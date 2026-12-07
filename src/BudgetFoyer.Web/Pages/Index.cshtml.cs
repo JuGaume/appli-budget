@@ -26,7 +26,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
         Budget = BudgetCalculator.ForMonth(data, Month);
 
         var (nameA, nameB) = await MemberNames.LoadAsync(repo);
-        var s = SettlementCalculator.ForMonth(data.Contributions, Month);
+        var s = SettlementCalculator.ForMonth(data, Month, CurrentMonth.Resolve(null));
         string Name(Member? m) => m == Member.A ? nameA : nameB;
         SettlementText = !data.Contributions.Any(c => c.Month == Month)
             ? "Aucune contribution saisie pour ce mois"
