@@ -1,0 +1,90 @@
+@font-face {
+  font-family: "Inter Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("../lib/inter/inter-latin-wght-normal.woff2") format("woff2-variations");
+}
+
+:root {
+  --bf-bg: #F6F7F9;
+  --bf-surface: #FFFFFF;
+  --bf-border: #E4E7EC;
+  --bf-text: #1C1E24;
+  --bf-muted: #5B6170;
+  --bf-accent: #2F5BEA;
+  --bf-up: #0F7A4F;
+  --bf-down: #B42318;
+  --bf-banner-bg: #EEF2FD;
+  --bf-banner-text: #1E3FB0;
+
+  --bs-body-bg: var(--bf-bg);
+  --bs-body-color: var(--bf-text);
+  --bs-body-font-family: "Inter Variable", system-ui, sans-serif;
+  --bs-secondary-color: var(--bf-muted);
+  --bs-primary: var(--bf-accent);
+  --bs-primary-rgb: 47, 91, 234;
+  --bs-link-color: var(--bf-accent);
+  --bs-link-color-rgb: 47, 91, 234;
+  --bs-link-hover-color: #1E3FB0;
+  --bs-border-color: var(--bf-border);
+  --bs-border-radius: 10px;
+  --bs-border-radius-lg: 16px;
+  --bs-success: var(--bf-up);
+  --bs-danger: var(--bf-down);
+}
+
+body {
+  background: var(--bf-bg);
+  color: var(--bf-text);
+  font-family: var(--bs-body-font-family);
+}
+
+.navbar.bf-nav {
+  background: var(--bf-surface);
+  border-bottom: 1px solid var(--bf-border);
+}
+.bf-nav .navbar-brand { font-weight: 700; color: var(--bf-text); }
+.bf-nav .nav-link { color: var(--bf-text); border-radius: 8px; font-weight: 500; }
+.bf-nav .nav-link:hover { color: var(--bf-accent); }
+.bf-nav .nav-link.active,
+.bf-nav .dropdown-item.active {
+  color: var(--bf-accent);
+  background: var(--bf-banner-bg);
+}
+.bf-nav .dropdown-menu { border-color: var(--bf-border); border-radius: 12px; }
+
+.btn-primary {
+  --bs-btn-bg: var(--bf-accent);
+  --bs-btn-border-color: var(--bf-accent);
+  --bs-btn-hover-bg: #1E3FB0;
+  --bs-btn-hover-border-color: #1E3FB0;
+  --bs-btn-active-bg: #1E3FB0;
+  --bs-btn-active-border-color: #1E3FB0;
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--bf-accent);
+  --bs-btn-border-color: var(--bf-accent);
+  --bs-btn-hover-bg: var(--bf-accent);
+  --bs-btn-hover-border-color: var(--bf-accent);
+}
+.table { --bs-table-bg: transparent; }
+.table > thead { color: var(--bf-muted); font-weight: 600; }
+
+.bf-card {
+  background: var(--bf-surface);
+  border: 1px solid var(--bf-border);
+  border-radius: 16px;
+  padding: 22px;
+}
+.bf-card-title { font-size: 17px; font-weight: 600; }
+.bf-muted { color: var(--bf-muted); }
+.bf-up { color: var(--bf-up); }
+.bf-down { color: var(--bf-down); }
+.bf-banner {
+  background: var(--bf-banner-bg);
+  color: var(--bf-banner-text);
+  border-radius: 12px;
+  padding: 14px 18px;
+}
+.bf-page-title { font-size: 28px; font-weight: 700; }

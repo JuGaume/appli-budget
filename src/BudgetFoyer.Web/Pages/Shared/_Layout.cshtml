@@ -8,49 +8,63 @@
     <title>@ViewData["Title"] - Budget foyer</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/BudgetFoyer.Web.styles.css" asp-append-version="true" />
 </head>
 <body>
+    @{
+        var page = (ViewContext.RouteData.Values["page"] as string) ?? "";
+        bool IsPage(string prefix) => page.Equals(prefix, StringComparison.OrdinalIgnoreCase) || page.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase);
+        var home = IsPage("/Index");
+        var comptes = IsPage("/Comptes");
+        var depenses = IsPage("/Recurring") || IsPage("/Exceptional") || IsPage("/Actuals");
+        var currentAccount = Context.Request.Query["account"].ToString();
+        string Act(bool on) => on ? " active" : "";
+        string? Cur(bool on) => on ? "page" : null;
+    }
     <header>
-        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
+        <nav class="navbar bf-nav navbar-expand-lg mb-3">
             <div class="container">
                 <a class="navbar-brand" href="/">Budget foyer</a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#bfNav" aria-controls="bfNav"
                         aria-expanded="false" aria-label="Menu">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                    <ul class="navbar-nav flex-grow-1">
+                <div class="navbar-collapse collapse" id="bfNav">
+                    <ul class="navbar-nav me-auto">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Forecast">Prévisionnel</a>
+                            <a class="nav-link@(Act(home))" aria-current="@Cur(home)" asp-area="" asp-page="/Index">Accueil</a>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle@(Act(comptes))" aria-current="@Cur(comptes)" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Comptes</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item@(Act(comptes && currentAccount == "Common"))" asp-area="" asp-page="/Comptes/Index" asp-route-account="Common">Compte commun</a></li>
+                                <li><a class="dropdown-item@(Act(comptes && currentAccount == "A"))" asp-area="" asp-page="/Comptes/Index" asp-route-account="A">Compte de @navA</a></li>
+                                <li><a class="dropdown-item@(Act(comptes && currentAccount == "B"))" asp-area="" asp-page="/Comptes/Index" asp-route-account="B">Compte de @navB</a></li>
+                            </ul>
+                        </li>
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle@(Act(depenses))" aria-current="@Cur(depenses)" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Dépenses</a>
+                            <ul class="dropdown-menu">
+                                <li><a class="dropdown-item@(Act(IsPage("/Recurring")))" asp-area="" asp-page="/Recurring/Index">Dépenses habituelles</a></li>
+                                <li><a class="dropdown-item@(Act(IsPage("/Exceptional")))" asp-area="" asp-page="/Exceptional/Index">Dépenses exceptionnelles</a></li>
+                                <li><a class="dropdown-item@(Act(IsPage("/Actuals")))" asp-area="" asp-page="/Actuals/Index">Totaux réels</a></li>
+                            </ul>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Comptes/Index" asp-route-account="Common">Compte commun</a>
+                            <a class="nav-link@(Act(IsPage("/Incomes")))" aria-current="@Cur(IsPage("/Incomes"))" asp-area="" asp-page="/Incomes/Index">Revenus</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Comptes/Index" asp-route-account="A">Compte de @navA</a>
+                            <a class="nav-link@(Act(IsPage("/Contributions")))" aria-current="@Cur(IsPage("/Contributions"))" asp-area="" asp-page="/Contributions/Index">Contributions</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Comptes/Index" asp-route-account="B">Compte de @navB</a>
+                            <a class="nav-link@(Act(IsPage("/Forecast")))" aria-current="@Cur(IsPage("/Forecast"))" asp-area="" asp-page="/Forecast">Prévisionnel</a>
                         </li>
+                    </ul>
+                    <ul class="navbar-nav ms-lg-auto">
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Recurring/Index">Dépenses habituelles</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Incomes/Index">Revenus</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Contributions/Index">Contributions</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Exceptional/Index">Dépenses exceptionnelles</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Actuals/Index">Totaux réels</a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-page="/Profils">Profils</a>
+                            <a class="nav-link@(Act(IsPage("/Profils")))" aria-current="@Cur(IsPage("/Profils"))" asp-area="" asp-page="/Profils">Profils</a>
                         </li>
                     </ul>
                 </div>
