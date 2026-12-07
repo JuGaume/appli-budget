@@ -21,6 +21,9 @@
                 <th class="text-end">Dépenses</th>
                 <th class="text-end">Solde</th>
                 <th class="text-end">Cumul</th>
+                <th class="text-end">Compte commun</th>
+                <th class="text-end">Compte de @Model.NameA</th>
+                <th class="text-end">Compte de @Model.NameB</th>
             </tr>
         </thead>
         <tbody>
@@ -32,6 +35,9 @@
                 <td class="text-end">@Fr.Money(r.Expenses)</td>
                 <td class="text-end">@Fr.Money(r.Net)</td>
                 <td class="text-end">@Fr.Money(r.Cumulative)</td>
+                <td class="text-end">@(r.BalanceCommon is { } bc ? Fr.Money(bc) : "—")</td>
+                <td class="text-end">@(r.BalanceA is { } ba ? Fr.Money(ba) : "—")</td>
+                <td class="text-end">@(r.BalanceB is { } bb ? Fr.Money(bb) : "—")</td>
             </tr>
         }
         </tbody>

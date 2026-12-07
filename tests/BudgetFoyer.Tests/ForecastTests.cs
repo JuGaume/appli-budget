@@ -1,4 +1,6 @@
 using BudgetFoyer.Core;
+using BudgetFoyer.Data;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace BudgetFoyer.Tests;
 
@@ -19,7 +21,7 @@ public class ForecastTests
     [Fact]
     public void Returns12ConsecutiveMonths_AcrossYearBoundary()
     {
-        var rows = ForecastCalculator.Next12(Data(), Nov);
+        var rows = ForecastCalculator.Next12(Data(), Nov, Nov);
 
         Assert.Equal(12, rows.Count);
         Assert.Equal(Nov, rows[0].Month);
@@ -35,7 +37,7 @@ public class ForecastTests
             recurring: [new RecurringExpense { CategoryId = 1, Amount = 100, PeriodMonths = 1, Start = new YearMonth(2026, 1), End = new YearMonth(2027, 1) }],
             incomes: [new Income { MonthlyAmount = 300, Start = new YearMonth(2026, 1) }]);
 
-        var rows = ForecastCalculator.Next12(data, Nov);
+        var rows = ForecastCalculator.Next12(data, Nov, Nov);
 
         Assert.Equal(200m, rows[2].Net); // 2027-01
         Assert.Equal(100m, rows[2].Expenses);
@@ -50,7 +52,7 @@ public class ForecastTests
             recurring: [new RecurringExpense { CategoryId = 1, Amount = 100, PeriodMonths = 1, Start = new YearMonth(2026, 1) }],
             incomes: [new Income { MonthlyAmount = 250, Start = new YearMonth(2026, 1) }]);
 
-        var rows = ForecastCalculator.Next12(data, Nov);
+        var rows = ForecastCalculator.Next12(data, Nov, Nov);
 
         Assert.Equal(150m, rows[0].Cumulative);
         Assert.Equal(300m, rows[1].Cumulative);
@@ -60,7 +62,7 @@ public class ForecastTests
     [Fact]
     public void EmptyData_GivesTwelveZeroRows()
     {
-        var rows = ForecastCalculator.Next12(Data(), Nov);
+        var rows = ForecastCalculator.Next12(Data(), Nov, Nov);
 
         Assert.Equal(12, rows.Count);
         Assert.All(rows, r =>
@@ -70,5 +72,45 @@ public class ForecastTests
             Assert.Equal(0m, r.Net);
             Assert.Equal(0m, r.Cumulative);
         });
+    }
+
+    [Fact]
+    public void Next12_IncludesAccountClosingBalances()
+    {
+        var data = Data(incomes: [new Income { Member = Member.A, MonthlyAmount = 250, Start = new YearMonth(2026, 1) }])
+            with { Openings = [new AccountOpening { Account = Account.A, Month = new YearMonth(2026, 1), Balance = 100 }] };
+
+        var rows = ForecastCalculator.Next12(data, Nov, Nov);
+
+        foreach (var i in new[] { 0, 11 })
+        {
+            Assert.Equal(AccountCalculator.ForMonth(data, Account.Common, rows[i].Month, Nov)?.Closing, rows[i].BalanceCommon);
+            Assert.Equal(AccountCalculator.ForMonth(data, Account.A, rows[i].Month, Nov)!.Closing, rows[i].BalanceA);
+            Assert.Equal(AccountCalculator.ForMonth(data, Account.B, rows[i].Month, Nov)?.Closing, rows[i].BalanceB);
+        }
+        Assert.NotNull(rows[0].BalanceA);
+    }
+
+    [Fact]
+    public void Next12_BalanceNullBeforeStart()
+    {
+        var data = Data() with { Openings = [new AccountOpening { Account = Account.A, Month = new YearMonth(2027, 2), Balance = 50 }] };
+
+        var rows = ForecastCalculator.Next12(data, Nov, Nov);
+
+        Assert.Null(rows[0].BalanceA); // 2026-11
+        Assert.Null(rows[2].BalanceA); // 2027-01
+        Assert.Equal(50m, rows[3].BalanceA); // 2027-02
+    }
+
+    [Fact]
+    public async Task Forecast_ShowsAccountColumns()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var body = await c.GetStringAsync("/Forecast");
+        Assert.Contains("Compte commun", body);
+        Assert.Contains("Compte de Alice", body);
+        Assert.Contains("Compte de Bob", body);
     }
 }

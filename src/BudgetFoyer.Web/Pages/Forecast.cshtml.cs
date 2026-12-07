@@ -12,9 +12,13 @@ public class ForecastModel(BudgetRepository repo) : PageModel
     public YearMonth From { get; private set; }
     public IReadOnlyList<ForecastRow> Rows { get; private set; } = [];
 
+    public string NameA { get; private set; } = "";
+    public string NameB { get; private set; } = "";
+
     public async Task OnGetAsync()
     {
         From = CurrentMonth.Resolve(FromText);
-        Rows = ForecastCalculator.Next12(await repo.LoadAsync(), From);
+        (NameA, NameB) = await MemberNames.LoadAsync(repo);
+        Rows = ForecastCalculator.Next12(await repo.LoadAsync(), From, CurrentMonth.Resolve(null));
     }
 }
