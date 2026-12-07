@@ -41,6 +41,13 @@ Pour un mois M :
 - **Tableau de bord** : garde la vue foyer (dépenses `Common` + dépenses perso `IsHousehold`), revenus, solde, et la phrase d'équilibrage avec la nouvelle formule ; ajoute les soldes de fin de mois des trois comptes. [choix]
 - **Prévisionnel** : ajoute une colonne de solde par compte. [choix]
 
+### Précisions (issues de la relecture, toutes [choix])
+- **Totaux réels et vue foyer** : un total réel remplace seulement la part *compte commun* de sa catégorie ; les dépenses perso « du foyer » s'ajoutent par-dessus dans la vue foyer du tableau de bord.
+- **Mois futurs (prévisionnel, soldes)** : un mois sans ligne de contribution pour un membre reprend le dernier montant prévu d'un mois antérieur (même règle que le préremplissage actuel), `Extra = 0`. La colonne « Cumul » actuelle est conservée à côté des soldes de comptes.
+- **Chaîne des soldes** : par compte, depuis son solde de départ ; sans solde de départ, depuis le premier mois où ce compte a un mouvement (revenu, contribution, dépense), à partir de 0. Calcul à la volée du mois de départ jusqu'au mois affiché (ou jusqu'à la fin des 12 mois du prévisionnel). Saisir un nouveau solde de départ remplace l'ancien ; les mois antérieurs ne sont pas affichés.
+- **Remboursement sans contribution** : un membre sans ligne de contribution compte pour 0 (comme aujourd'hui). Le remboursement est passé dans les comptes perso dès qu'il est non nul. « Aucune contribution saisie » ne s'affiche que s'il n'y a ni contribution ni dépense perso du foyer ce mois-là.
+- **Dépense au compte commun** : `IsHousehold` est considéré vrai à la lecture quand `Account = Common`, quelle que soit la valeur stockée ; la case n'est pas affichée pour le compte commun.
+
 ### Hors périmètre
 Relevé bancaire daté, rapprochement avec la banque, import, comptes supplémentaires (épargne…), partage autre que 50/50.
 
