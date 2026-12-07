@@ -210,4 +210,68 @@ public class RecurringPagesTests
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Empty((await LoadAsync(f)).Recurring);
     }
+
+    [Fact]
+    public async Task CreateRecurring_OnPersonalHouseholdAccount()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var form = Recurring("Cantine");
+        form["Account"] = "A"; form["IsHousehold"] = "true";
+        var r = await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", form);
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        var saved = Assert.Single((await LoadAsync(f)).Recurring);
+        Assert.Equal(Account.A, saved.Account);
+        Assert.True(saved.IsHousehold);
+        var html = await (await c.GetAsync("/Recurring")).Content.ReadAsStringAsync();
+        Assert.Contains("Alice", html);
+        Assert.Contains("(foyer)", html);
+    }
+
+    [Fact]
+    public async Task EditRecurring_RoundTripsAccount()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var form = Recurring("Sport");
+        form["Account"] = "B";
+        await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", form);
+        var id = (await LoadAsync(f)).Recurring.Single().Id;
+
+        var html = await (await c.GetAsync($"/Recurring/Edit?id={id}")).Content.ReadAsStringAsync();
+        Assert.Matches("<option value=\"B\" selected[^>]*>Bob</option>", html);
+        Assert.DoesNotMatch("id=\"IsHousehold\"[^>]*checked", html);
+
+        var again = Recurring("Sport");
+        again["Account"] = "B";
+        await TestWebFactory.PostFormAsync(c, $"/Recurring/Edit?id={id}", again);
+        var saved = Assert.Single((await LoadAsync(f)).Recurring);
+        Assert.Equal(Account.B, saved.Account);
+        Assert.False(saved.IsHousehold);
+    }
+
+    [Fact]
+    public async Task Recurring_DefaultAccountIsCommon()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = await (await c.GetAsync("/Recurring/Edit")).Content.ReadAsStringAsync();
+        Assert.Matches("<option value=\"Common\" selected[^>]*>Commun</option>", html);
+    }
+
+    [Theory]
+    [InlineData("7")]
+    [InlineData("3")]
+    [InlineData("Zed")]
+    public async Task Recurring_UnknownAccountIsRejected(string account)
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var form = Recurring();
+        form["Account"] = account;
+        var r = await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", form);
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("Compte inconnu.", WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()));
+        Assert.Empty((await LoadAsync(f)).Recurring);
+    }
 }

@@ -70,3 +70,25 @@ public static class CurrentMonth
     public static YearMonth Resolve(string? text) =>
         MonthParser.TryParse(text, out var m) ? m : new YearMonth(DateTime.Today.Year, DateTime.Today.Month);
 }
+
+public static class AccountNames
+{
+    public static string Label(Account a, string nameA, string nameB) => a switch
+    {
+        Account.A => nameA,
+        Account.B => nameB,
+        _ => "Commun",
+    };
+
+    /// <summary>Parses a posted account; only defined values are accepted (numbers outside 0..2 and unknown names are rejected).</summary>
+    public static bool TryParse(string? text, out Account account)
+    {
+        account = Account.Common;
+        return Enum.TryParse(text?.Trim(), ignoreCase: true, out account) && Enum.IsDefined(account);
+    }
+
+    public const string UnknownError = "Compte inconnu.";
+}
+
+/// <summary>Model of the shared account fields partial.</summary>
+public sealed record AccountFields(string Account, bool IsHousehold, string NameA, string NameB);

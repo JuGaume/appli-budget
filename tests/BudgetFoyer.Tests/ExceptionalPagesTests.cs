@@ -148,4 +148,57 @@ public class ExceptionalPagesTests
         Assert.Contains("positif ou nul", WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()));
         Assert.Empty((await LoadAsync(f)).Actuals);
     }
+
+    [Fact]
+    public async Task Exceptional_CommonStoresNotHousehold()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var form = Quick();
+        form["Account"] = "Common"; form["IsHousehold"] = "true";
+        var r = await TestWebFactory.PostFormAsync(c, "/Exceptional?handler=Add&month=2026-11", form, tokenPage: "/Exceptional?month=2026-11");
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        var saved = Assert.Single((await LoadAsync(f)).Exceptional);
+        Assert.Equal(Account.Common, saved.Account);
+        Assert.False(saved.IsHousehold);
+    }
+
+    [Fact]
+    public async Task Exceptional_PersonalHouseholdAddedAndEdited()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var form = Quick();
+        form["Account"] = "B"; form["IsHousehold"] = "true";
+        await TestWebFactory.PostFormAsync(c, "/Exceptional?handler=Add&month=2026-11", form, tokenPage: "/Exceptional?month=2026-11");
+        var saved = Assert.Single((await LoadAsync(f)).Exceptional);
+        Assert.Equal(Account.B, saved.Account);
+        Assert.True(saved.IsHousehold);
+        var html = await (await c.GetAsync("/Exceptional?month=2026-11")).Content.ReadAsStringAsync();
+        Assert.Contains("Bob", html);
+        Assert.Contains("(foyer)", html);
+
+        var edit = new Dictionary<string, string>
+        {
+            ["Month"] = "2026-11", ["Label"] = "Cadeau", ["CategoryId"] = "1", ["Amount"] = "10", ["Account"] = "A",
+        };
+        var r = await TestWebFactory.PostFormAsync(c, $"/Exceptional/Edit?id={saved.Id}", edit);
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        var after = Assert.Single((await LoadAsync(f)).Exceptional);
+        Assert.Equal(Account.A, after.Account);
+        Assert.False(after.IsHousehold);
+    }
+
+    [Fact]
+    public async Task Exceptional_UnknownAccountIsRejected()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var form = Quick();
+        form["Account"] = "9";
+        var r = await TestWebFactory.PostFormAsync(c, "/Exceptional?handler=Add&month=2026-11", form, tokenPage: "/Exceptional?month=2026-11");
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("Compte inconnu.", WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()));
+        Assert.Empty((await LoadAsync(f)).Exceptional);
+    }
 }

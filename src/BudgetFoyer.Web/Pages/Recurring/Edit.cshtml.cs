@@ -17,11 +17,17 @@ public class EditModel(BudgetRepository repo) : PageModel
     [BindProperty, Display(Name = "Début")] public string Start { get; set; } = "";
     [BindProperty, Display(Name = "Fin (facultatif)")] public string? End { get; set; }
 
+    [BindProperty] public string Account { get; set; } = nameof(Core.Account.Common);
+    [BindProperty] public bool IsHousehold { get; set; }
+
+    public string NameA { get; private set; } = "A";
+    public string NameB { get; private set; } = "B";
     public IReadOnlyList<Category> Categories { get; private set; } = [];
 
     public async Task<IActionResult> OnGetAsync()
     {
         Categories = await repo.GetCategoriesAsync();
+        (NameA, NameB) = await MemberNames.LoadAsync(repo);
         if (Id is null)
         {
             Start = new YearMonth(DateTime.Today.Year, DateTime.Today.Month).ToString();
@@ -31,6 +37,8 @@ public class EditModel(BudgetRepository repo) : PageModel
         var item = (await repo.LoadAsync()).Recurring.FirstOrDefault(r => r.Id == Id);
         if (item is null) return NotFound();
         Label = item.Label;
+        Account = item.Account.ToString();
+        IsHousehold = item.IsHousehold;
         CategoryId = item.CategoryId;
         Amount = MoneyParser.ToField(item.Amount);
         PeriodMonths = item.PeriodMonths;
@@ -42,6 +50,7 @@ public class EditModel(BudgetRepository repo) : PageModel
     public async Task<IActionResult> OnPostAsync()
     {
         Categories = await repo.GetCategoriesAsync();
+        (NameA, NameB) = await MemberNames.LoadAsync(repo);
         ModelState.Clear();
 
         var label = (Label ?? "").Trim();
@@ -61,12 +70,14 @@ public class EditModel(BudgetRepository repo) : PageModel
         }
         if (hasStart && end is { } endValue && endValue < start)
             ModelState.AddModelError(nameof(End), "La fin doit être postérieure ou égale au début.");
+        if (!AccountNames.TryParse(Account, out var account)) ModelState.AddModelError(nameof(Account), AccountNames.UnknownError);
         if (!ModelState.IsValid) return Page();
 
         var entity = new RecurringExpense
         {
             Label = label, CategoryId = CategoryId, Amount = amount,
             PeriodMonths = PeriodMonths, Start = start, End = end,
+            Account = account, IsHousehold = account != Core.Account.Common && IsHousehold,
         };
         if (Id is { } id)
         {

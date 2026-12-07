@@ -20,6 +20,7 @@
         <label asp-for="Amount" class="form-label"></label>
         <input asp-for="Amount" class="form-control" inputmode="decimal" />
     </div>
+    <partial name="_AccountFields" model="@(new AccountFields(Model.Account, Model.IsHousehold, Model.NameA, Model.NameB))" />
     <div class="mb-3">
         <label asp-for="PeriodMonths" class="form-label"></label>
         <select asp-for="PeriodMonths" class="form-select">

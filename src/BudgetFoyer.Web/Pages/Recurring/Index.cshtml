@@ -15,7 +15,7 @@ else
 {
     <table class="table">
         <thead>
-            <tr><th>Libellé</th><th>Catégorie</th><th class="text-end">Montant</th><th>Période</th><th class="text-end">Équivalent mensuel</th><th>Début</th><th>Fin</th><th></th></tr>
+            <tr><th>Libellé</th><th>Catégorie</th><th>Compte</th><th class="text-end">Montant</th><th>Période</th><th class="text-end">Équivalent mensuel</th><th>Début</th><th>Fin</th><th></th></tr>
         </thead>
         <tbody>
         @foreach (var r in Model.Items)
@@ -23,6 +23,7 @@ else
             <tr>
                 <td>@r.Label</td>
                 <td>@(Model.CategoryNames.GetValueOrDefault(r.CategoryId, "?"))</td>
+                <td>@AccountNames.Label(r.Account, Model.NameA, Model.NameB)@(r.IsHousehold ? " (foyer)" : "")</td>
                 <td class="text-end">@Fr.Money(r.Amount)</td>
                 <td>@Fr.PeriodLabel(r.PeriodMonths)</td>
                 <td class="text-end">@Fr.Money(r.MonthlyEquivalent)</td>

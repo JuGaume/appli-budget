@@ -25,6 +25,7 @@
         <label asp-for="Amount" class="form-label"></label>
         <input asp-for="Amount" class="form-control" inputmode="decimal" />
     </div>
+    <div class="col-md-3"><partial name="_AccountFields" model="@(new AccountFields(Model.Account, Model.IsHousehold, Model.NameA, Model.NameB))" /></div>
     <div class="col-auto"><button type="submit" class="btn btn-primary">Ajouter</button></div>
     <div asp-validation-summary="All" class="text-danger"></div>
 </form>
@@ -36,13 +37,14 @@
 else
 {
     <table class="table">
-        <thead><tr><th>Libellé</th><th>Catégorie</th><th class="text-end">Montant</th><th></th></tr></thead>
+        <thead><tr><th>Libellé</th><th>Catégorie</th><th>Compte</th><th class="text-end">Montant</th><th></th></tr></thead>
         <tbody>
         @foreach (var e in Model.Items)
         {
             <tr>
                 <td>@e.Label</td>
                 <td>@Model.CategoryName(e.CategoryId)</td>
+                <td>@AccountNames.Label(e.Account, Model.NameA, Model.NameB)@(e.IsHousehold ? " (foyer)" : "")</td>
                 <td class="text-end">@Fr.Money(e.Amount)</td>
                 <td class="text-nowrap">
                     <a asp-page="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-secondary">Modifier</a>
@@ -53,6 +55,6 @@ else
             </tr>
         }
         </tbody>
-        <tfoot><tr><th colspan="2">Total</th><th class="text-end">@Fr.Money(Model.Total)</th><th></th></tr></tfoot>
+        <tfoot><tr><th colspan="3">Total</th><th class="text-end">@Fr.Money(Model.Total)</th><th></th></tr></tfoot>
     </table>
 }

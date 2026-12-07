@@ -1,0 +1,24 @@
+@model BudgetFoyer.Web.AccountFields
+@{
+    var accounts = new[] { ("Common", "Commun"), ("A", Model.NameA), ("B", Model.NameB) };
+}
+<div class="mb-3">
+    <label for="Account" class="form-label">Compte</label>
+    <select id="Account" name="Account" class="form-select">
+        @foreach (var (value, label) in accounts)
+        {
+            <option value="@value" selected="@(string.Equals(value, Model.Account, StringComparison.OrdinalIgnoreCase))">@label</option>
+        }
+    </select>
+</div>
+<div class="mb-3 form-check" id="IsHouseholdGroup">
+    <input type="checkbox" id="IsHousehold" name="IsHousehold" value="true" class="form-check-input" checked="@Model.IsHousehold" />
+    <label for="IsHousehold" class="form-check-label">Dépense du foyer (remboursée à moitié)</label>
+</div>
+<script>
+    (function () {
+        var sel = document.getElementById('Account'), grp = document.getElementById('IsHouseholdGroup');
+        function sync() { grp.hidden = sel.value === 'Common'; }
+        sel.addEventListener('change', sync); sync();
+    })();
+</script>
