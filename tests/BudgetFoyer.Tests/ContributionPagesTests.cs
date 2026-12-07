@@ -61,9 +61,8 @@ public class ContributionPagesTests
         var c = await f.CreateClientWithProfilesAsync();
         await TestWebFactory.PostFormAsync(c, "/Contributions?month=2026-03", Form(extraA: "150"));
         var html = await (await c.GetAsync("/Contributions?month=2026-04")).Content.ReadAsStringAsync();
-        Assert.Contains("name=\"ExtraA\"", html);
-        Assert.DoesNotContain("150", html);
+        Assert.Matches("name=\"ExtraA\"[^>]*value=\"\"|value=\"\"[^>]*name=\"ExtraA\"", html);
         var same = await (await c.GetAsync("/Contributions?month=2026-03")).Content.ReadAsStringAsync();
-        Assert.Contains("150", same);
+        Assert.Matches("name=\"ExtraA\"[^>]*value=\"150\"|value=\"150\"[^>]*name=\"ExtraA\"", same);
     }
 }

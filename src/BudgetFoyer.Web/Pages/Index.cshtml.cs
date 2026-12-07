@@ -14,7 +14,9 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public IReadOnlyList<Category> Categories { get; private set; } = [];
     public string SettlementText { get; private set; } = "";
 
-    public IReadOnlyList<(string Key, string Title, decimal? Closing)> Closings { get; private set; } = [];
+    public IReadOnlyList<(string Key, string Title, decimal? Closing, bool NoOpening)> Closings { get; private set; } = [];
+
+    public bool AnyNoOpening => Closings.Any(c => c.Closing is not null && c.NoOpening);
 
     public decimal Balance => Budget.TotalIncome - Budget.TotalExpenses;
 
@@ -28,22 +30,25 @@ public class IndexModel(BudgetRepository repo) : PageModel
         Budget = BudgetCalculator.ForMonth(data, Month);
 
         var (nameA, nameB) = await MemberNames.LoadAsync(repo);
-        var s = SettlementCalculator.ForMonth(data, Month, CurrentMonth.Resolve(null));
+        var current = CurrentMonth.Resolve(null);
+        var s = SettlementCalculator.ForMonth(data, Month, current);
         string Name(Member? m) => m == Member.A ? nameA : nameB;
-        SettlementText = !data.Contributions.Any(c => c.Month == Month)
-            && SettlementCalculator.HouseholdPaidBy(data, Member.A, Month) == 0m
-            && SettlementCalculator.HouseholdPaidBy(data, Member.B, Month) == 0m
-            ? "Aucune contribution saisie pour ce mois"
-            : s.Amount == 0m
+        var settlement = s.Amount == 0m
             ? "Comptes équilibrés"
             : $"{Name(s.From)} doit {Fr.Money(s.Amount)} à {Name(s.To)}";
+        SettlementText = Month > current
+            ? settlement + " (prévisionnel)"
+            : !data.Contributions.Any(c => c.Month == Month)
+                && SettlementCalculator.HouseholdPaidBy(data, Member.A, Month) == 0m
+                && SettlementCalculator.HouseholdPaidBy(data, Member.B, Month) == 0m
+                ? "Aucune contribution saisie pour ce mois"
+                : settlement;
 
-        var current = CurrentMonth.Resolve(null);
         Closings =
         [
-            ("Common", "Compte commun", AccountCalculator.ForMonth(data, Account.Common, Month, current)?.Closing),
-            ("A", $"Compte de {nameA}", AccountCalculator.ForMonth(data, Account.A, Month, current)?.Closing),
-            ("B", $"Compte de {nameB}", AccountCalculator.ForMonth(data, Account.B, Month, current)?.Closing),
+            ("Common", "Compte commun", AccountCalculator.ForMonth(data, Account.Common, Month, current)?.Closing, !AccountCalculator.HasOpening(data, Account.Common)),
+            ("A", $"Compte de {nameA}", AccountCalculator.ForMonth(data, Account.A, Month, current)?.Closing, !AccountCalculator.HasOpening(data, Account.A)),
+            ("B", $"Compte de {nameB}", AccountCalculator.ForMonth(data, Account.B, Month, current)?.Closing, !AccountCalculator.HasOpening(data, Account.B)),
         ];
     }
 }

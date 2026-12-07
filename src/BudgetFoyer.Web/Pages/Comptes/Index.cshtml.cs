@@ -18,6 +18,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public string NameA { get; private set; } = "A";
     public string NameB { get; private set; } = "B";
     public AccountMonth? Data { get; private set; }
+    public YearMonth? NoOpeningSince { get; private set; }
     public string? Error { get; private set; }
 
     public string Title => Account == Account.Common ? "Compte commun" : $"Compte de {AccountNames.Label(Account, NameA, NameB)}";
@@ -52,6 +53,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
         if (!await InitAsync()) return NotFound();
         var data = await repo.LoadAsync();
         Data = AccountCalculator.ForMonth(data, Account, Month, CurrentMonth.Resolve(null));
+        SetNote(data);
         var opening = (data.Openings ?? []).Where(o => o.Account == Account).OrderByDescending(o => o.Month).FirstOrDefault();
         OpeningMonth = (opening?.Month ?? Month).ToString();
         OpeningAmount = opening is null ? "" : MoneyParser.ToField(opening.Balance);
@@ -73,6 +75,14 @@ public class IndexModel(BudgetRepository repo) : PageModel
         }
         var data = await repo.LoadAsync();
         Data = AccountCalculator.ForMonth(data, Account, Month, CurrentMonth.Resolve(null));
+        SetNote(data);
         return Page();
     }
+
+    private void SetNote(BudgetData data) =>
+        NoOpeningSince = AccountCalculator.HasOpening(data, Account) ? null : AccountCalculator.StartOf(data, Account);
+
+    public string NoOpeningNote => NoOpeningSince is { } m
+        ? $"Solde calculé à partir de 0 depuis {new DateTime(m.Year, m.Month, 1).ToString("MMMM yyyy", Fr.Culture)} — saisissez un solde de départ pour un solde exact."
+        : "";
 }

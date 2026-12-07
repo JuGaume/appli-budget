@@ -221,6 +221,52 @@ public class ProfileTests
     }
 
     [Fact]
+    public async Task Accounts_migration_defaults_existing_rows_to_common_account()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"accounts-mig-{Guid.NewGuid():N}.db");
+        try
+        {
+            await using (var db = new BudgetDbContext(
+                new DbContextOptionsBuilder<BudgetDbContext>().UseSqlite($"Data Source={path};Pooling=False").Options))
+            {
+                var migrator = db.GetService<IMigrator>();
+                await migrator.MigrateAsync("20261202104707_LocalProfiles");
+                await db.Database.ExecuteSqlRawAsync("INSERT INTO Categories (Id, Name) VALUES (1, 'Cat')");
+                await db.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO RecurringExpenses (Label, CategoryId, Amount, PeriodMonths, Start) VALUES ('Loyer', 1, '100', 1, '2026-01')");
+                await db.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO ExceptionalExpenses (Month, Label, CategoryId, Amount) VALUES ('2026-02', 'Resto', 1, '50')");
+                await db.Database.ExecuteSqlRawAsync(
+                    "INSERT INTO Contributions (Member, Month, Planned) VALUES (0, '2026-02', '500')");
+                await migrator.MigrateAsync();
+
+                var rec = await db.RecurringExpenses.AsNoTracking().SingleAsync();
+                Assert.Equal(Account.Common, rec.Account);
+                Assert.False(rec.IsHousehold);
+                var exc = await db.ExceptionalExpenses.AsNoTracking().SingleAsync();
+                Assert.Equal(Account.Common, exc.Account);
+                Assert.False(exc.IsHousehold);
+                var con = await db.Contributions.AsNoTracking().SingleAsync();
+                Assert.Equal(0m, con.Extra);
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            foreach (var x in new[] { path, path + "-wal", path + "-shm" })
+                if (File.Exists(x)) File.Delete(x);
+        }
+    }
+
+    [Fact]
+    public async Task Setup_page_renders_on_empty_database()
+    {
+        using var f = new TestWebFactory();
+        var response = await f.CreateNoRedirectClient().GetAsync("/Setup");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Member_is_unique_in_profiles()
     {
         using var f = new TestWebFactory();

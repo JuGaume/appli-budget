@@ -35,11 +35,15 @@
                 <td class="text-end">@Fr.Money(r.Expenses)</td>
                 <td class="text-end">@Fr.Money(r.Net)</td>
                 <td class="text-end">@Fr.Money(r.Cumulative)</td>
-                <td class="text-end">@(r.BalanceCommon is { } bc ? Fr.Money(bc) : "—")</td>
-                <td class="text-end">@(r.BalanceA is { } ba ? Fr.Money(ba) : "—")</td>
-                <td class="text-end">@(r.BalanceB is { } bb ? Fr.Money(bb) : "—")</td>
+                <td class="text-end">@(r.BalanceCommon is { } bc ? Fr.Money(bc) + (Model.NoOpeningCommon ? " *" : "") : "—")</td>
+                <td class="text-end">@(r.BalanceA is { } ba ? Fr.Money(ba) + (Model.NoOpeningA ? " *" : "") : "—")</td>
+                <td class="text-end">@(r.BalanceB is { } bb ? Fr.Money(bb) + (Model.NoOpeningB ? " *" : "") : "—")</td>
             </tr>
         }
         </tbody>
     </table>
 </div>
+@if (Model.AnyNoOpening)
+{
+    <p class="small text-muted">* Sans solde de départ : calculé à partir de 0.</p>
+}

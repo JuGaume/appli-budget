@@ -34,7 +34,7 @@ public class AccountPagesTests
 
         var html = await GetAsync(c, "/Comptes?account=Common&month=2026-03");
 
-        Assert.Contains("Compte commun", html);
+        Assert.Contains("<h1>Compte commun</h1>", html);
         Assert.Contains("Contribution de Alice", html);
         Assert.Contains("Versement exceptionnel de Alice", html);
         Assert.Contains("Contribution de Bob", html);
@@ -55,7 +55,7 @@ public class AccountPagesTests
         });
 
         var a = await GetAsync(c, "/Comptes?account=A&month=2026-03");
-        Assert.Contains("Compte de Alice", a);
+        Assert.Contains("<h1>Compte de Alice</h1>", a);
         Assert.Contains("Remboursement reçu de Bob", a);
         Assert.Contains("Courses", a);
 
@@ -122,5 +122,31 @@ public class AccountPagesTests
         using var f = new TestWebFactory();
         var c = await f.CreateClientWithProfilesAsync();
         Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync("/Comptes?account=Z")).StatusCode);
+    }
+
+    [Fact]
+    public async Task AccountPage_WithoutOpening_ShowsNoteUntilOpeningPosted()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        await SeedAsync(f, r => r.AddAsync(new Contribution { Member = Member.A, Month = new YearMonth(2026, 11), Planned = 1000 }));
+
+        var html = await GetAsync(c, "/Comptes?account=Common&month=2026-11");
+        Assert.Contains("Solde calculé à partir de 0 depuis novembre 2026 — saisissez un solde de départ pour un solde exact.", html);
+
+        var r = await TestWebFactory.PostFormAsync(c, "/Comptes?account=Common&handler=Opening",
+            new() { ["OpeningMonth"] = "2026-11", ["OpeningAmount"] = "10" }, "/Comptes?account=Common");
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        html = await GetAsync(c, "/Comptes?account=Common&month=2026-11");
+        Assert.DoesNotContain("Solde calculé à partir de 0", html);
+    }
+
+    [Fact]
+    public async Task AccountPage_NotStarted_ShowsNoNote()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = await GetAsync(c, "/Comptes?account=A&month=2026-11");
+        Assert.DoesNotContain("Solde calculé à partir de 0", html);
     }
 }

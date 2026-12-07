@@ -39,6 +39,9 @@ public static class AccountCalculator
         return list.Count == 0 ? null : list.Min();
     }
 
+    /// <summary>True when the account has an explicit opening balance.</summary>
+    public static bool HasOpening(BudgetData data, Account account) => OpeningOf(data, account) is not null;
+
     /// <summary>Lines and balances of an account for a month; null before the account's start month.</summary>
     public static AccountMonth? ForMonth(BudgetData data, Account account, YearMonth month, YearMonth current)
     {

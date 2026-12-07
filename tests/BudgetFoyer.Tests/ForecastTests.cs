@@ -1,6 +1,5 @@
 using BudgetFoyer.Core;
 using BudgetFoyer.Data;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace BudgetFoyer.Tests;
 

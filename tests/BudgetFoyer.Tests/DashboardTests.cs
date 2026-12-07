@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using BudgetFoyer.Core;
 using BudgetFoyer.Data;
+using BudgetFoyer.Web;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace BudgetFoyer.Tests;
@@ -154,5 +155,67 @@ public class DashboardTests
         var html = await (await c.GetAsync("/?month=2026-11")).Content.ReadAsStringAsync();
         Assert.Contains("/Comptes?account=Common&amp;month=2026-11", html);
         Assert.Contains("/Comptes?account=A&amp;month=2026-11", html);
+    }
+
+    [Fact]
+    public async Task Dashboard_WithoutOpenings_ShowsStarsAndFootnote()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            await repo.AddAsync(new Contribution { Member = Member.A, Month = new YearMonth(2026, 11), Planned = 1000m });
+        }
+        var text = await GetAsync(c, "/?month=2026-11");
+        Assert.Contains("Compte commun</a> : " + Normalize(Fr.Money(1000m)) + " *", text);
+        Assert.Contains("* Sans solde de départ : calculé à partir de 0.", text);
+    }
+
+    [Fact]
+    public async Task Dashboard_WithOpeningsEverywhere_HasNoFootnote()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            foreach (var a in new[] { Account.Common, Account.A, Account.B })
+                await repo.SetOpeningAsync(a, new YearMonth(2026, 11), 0m);
+        }
+        var text = await GetAsync(c, "/?month=2026-11");
+        Assert.DoesNotContain("Sans solde de départ", text);
+    }
+
+    [Fact]
+    public async Task Forecast_WithoutOpenings_ShowsFootnote()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            await repo.AddAsync(new Contribution { Member = Member.A, Month = new YearMonth(2026, 11), Planned = 1000m });
+        }
+        var text = await GetAsync(c, "/Forecast?from=2026-11");
+        Assert.Contains(Normalize(Fr.Money(1000m)) + " *", text);
+        Assert.Contains("* Sans solde de départ : calculé à partir de 0.", text);
+    }
+
+    [Fact]
+    public async Task Dashboard_FutureMonth_ShowsForecastSettlementNotMissingMessage()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            await repo.AddAsync(new Contribution { Member = Member.A, Month = new YearMonth(2026, 11), Planned = 1200m });
+            await repo.AddAsync(new Contribution { Member = Member.B, Month = new YearMonth(2026, 11), Planned = 1000m });
+        }
+        var next = new YearMonth(DateTime.Today.Year, DateTime.Today.Month).AddMonths(3);
+        var text = await GetAsync(c, "/?month=" + next);
+        Assert.DoesNotContain("Aucune contribution saisie", text);
+        Assert.Contains("Bob doit 100,00 € à Alice (prévisionnel)", text);
     }
 }

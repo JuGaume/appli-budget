@@ -13,6 +13,11 @@
     <a asp-page="Index" asp-route-account="@acc" asp-route-month="@Model.Month.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Mois suivant &raquo;</a>
 </p>
 
+@if (Model.NoOpeningSince is not null)
+{
+    <p class="alert alert-warning">@Model.NoOpeningNote</p>
+}
+
 @if (Model.Data is { } d)
 {
     <p class="fs-5">Solde début : <strong>@Fr.Money(d.Opening)</strong></p>
