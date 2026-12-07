@@ -5,7 +5,8 @@ public record BudgetData(
     IReadOnlyList<Income> Incomes,
     IReadOnlyList<ExceptionalExpense> Exceptional,
     IReadOnlyList<CategoryActual> Actuals,
-    IReadOnlyList<Contribution> Contributions);
+    IReadOnlyList<Contribution> Contributions,
+    IReadOnlyList<AccountOpening>? Openings = null);
 
 public record CategoryLine(int CategoryId, decimal Planned, decimal Exceptional, decimal? Actual, decimal Total);
 

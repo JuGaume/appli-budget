@@ -13,7 +13,8 @@ public class BudgetRepository(BudgetDbContext db)
         await db.Incomes.AsNoTracking().ToListAsync(),
         await db.ExceptionalExpenses.AsNoTracking().ToListAsync(),
         await db.CategoryActuals.AsNoTracking().ToListAsync(),
-        await db.Contributions.AsNoTracking().ToListAsync());
+        await db.Contributions.AsNoTracking().ToListAsync(),
+        await db.AccountOpenings.AsNoTracking().ToListAsync());
 
     public async Task<IReadOnlyList<Category>> GetCategoriesAsync() =>
         await db.Categories.AsNoTracking().OrderBy(c => c.Id).ToListAsync();
@@ -31,6 +32,16 @@ public class BudgetRepository(BudgetDbContext db)
             if (profile is null) db.Profiles.Add(new Profile { Member = member, DisplayName = name });
             else profile.DisplayName = name;
         }
+        await db.SaveChangesAsync();
+        db.ChangeTracker.Clear();
+    }
+
+    /// <summary>Upserts the single opening-balance row of an account.</summary>
+    public async Task SetOpeningAsync(Account account, YearMonth month, decimal balance)
+    {
+        var row = await db.AccountOpenings.FirstOrDefaultAsync(o => o.Account == account);
+        if (row is null) db.AccountOpenings.Add(new AccountOpening { Account = account, Month = month, Balance = balance });
+        else { row.Month = month; row.Balance = balance; }
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
     }

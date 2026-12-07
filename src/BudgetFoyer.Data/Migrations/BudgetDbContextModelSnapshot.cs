@@ -16,6 +16,30 @@ namespace BudgetFoyer.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("BudgetFoyer.Core.AccountOpening", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Account")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Balance")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Month")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Account")
+                        .IsUnique();
+
+                    b.ToTable("AccountOpenings");
+                });
+
             modelBuilder.Entity("BudgetFoyer.Core.Category", b =>
                 {
                     b.Property<int>("Id")
@@ -69,6 +93,9 @@ namespace BudgetFoyer.Data.Migrations
                     b.Property<decimal?>("Actual")
                         .HasColumnType("TEXT");
 
+                    b.Property<decimal>("Extra")
+                        .HasColumnType("TEXT");
+
                     b.Property<int>("Member")
                         .HasColumnType("INTEGER");
 
@@ -93,10 +120,16 @@ namespace BudgetFoyer.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("Account")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("Amount")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("CategoryId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<bool>("IsHousehold")
                         .HasColumnType("INTEGER");
 
                     b.Property<string>("Label")
@@ -170,6 +203,9 @@ namespace BudgetFoyer.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("Account")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("Amount")
                         .HasColumnType("TEXT");
 
@@ -178,6 +214,9 @@ namespace BudgetFoyer.Data.Migrations
 
                     b.Property<string>("End")
                         .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsHousehold")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Label")
                         .IsRequired()

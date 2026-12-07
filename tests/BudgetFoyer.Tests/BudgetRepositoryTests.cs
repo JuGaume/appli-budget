@@ -144,4 +144,36 @@ public sealed class BudgetRepositoryTests : IDisposable
         await Assert.ThrowsAsync<DbUpdateException>(() => _repo.DeleteAsync<Category>(cat));
         Assert.Single((await _repo.LoadAsync()).Recurring);
     }
+
+    [Fact]
+    public async Task SetOpening_ReplacesExisting()
+    {
+        await _repo.SetOpeningAsync(Account.A, new YearMonth(2026, 1), 100m);
+        await _repo.SetOpeningAsync(Account.A, new YearMonth(2026, 6), -50m);
+        var openings = (await _repo.LoadAsync()).Openings!;
+        var o = Assert.Single(openings);
+        Assert.Equal(Account.A, o.Account);
+        Assert.Equal(new YearMonth(2026, 6), o.Month);
+        Assert.Equal(-50m, o.Balance);
+    }
+
+    [Fact]
+    public async Task NewColumns_RoundTrip()
+    {
+        var cat = await AnyCategoryAsync();
+        await _repo.AddAsync(new RecurringExpense
+        {
+            Label = "x", CategoryId = cat, Amount = 10m, Start = new YearMonth(2026, 1),
+            Account = Account.B, IsHousehold = true
+        });
+        await _repo.AddAsync(new Contribution
+        {
+            Member = Member.A, Month = new YearMonth(2026, 1), Planned = 100m, Extra = 120m
+        });
+        var data = await _repo.LoadAsync();
+        var r = Assert.Single(data.Recurring);
+        Assert.Equal(Account.B, r.Account);
+        Assert.True(r.IsHousehold);
+        Assert.Equal(120m, Assert.Single(data.Contributions).Extra);
+    }
 }
