@@ -92,4 +92,57 @@ public class BudgetCalculatorTests
         Assert.Equal([2, 3], budget.Lines.Select(l => l.CategoryId));
         Assert.Equal(0m, budget.Lines[0].Total);
     }
+
+    [Fact]
+    public void ForMonth_ActualReplacesOnlyCommonPart()
+    {
+        var data = Data(
+            recurring: [Rec(1, 400)],
+            exceptional: [new ExceptionalExpense { Month = May, CategoryId = 1, Amount = 50, Account = Account.A, IsHousehold = true }],
+            actuals: [new CategoryActual { Month = May, CategoryId = 1, Amount = 380 }]);
+
+        var budget = BudgetCalculator.ForMonth(data, May);
+
+        var line = Assert.Single(budget.Lines);
+        Assert.Equal(430m, line.Total);
+        Assert.Equal(50m, line.Personal);
+        Assert.Equal(380m, budget.CommonExpenses);
+        Assert.Equal(430m, budget.TotalExpenses);
+    }
+
+    [Fact]
+    public void ForMonth_IgnoresNonHouseholdPersonalExpense()
+    {
+        var data = Data(recurring: [new RecurringExpense { CategoryId = 2, Amount = 200, PeriodMonths = 1, Start = new YearMonth(2026, 1), Account = Account.A, IsHousehold = false }]);
+
+        var budget = BudgetCalculator.ForMonth(data, May);
+
+        Assert.Empty(budget.Lines);
+        Assert.Equal(0m, budget.TotalExpenses);
+    }
+
+    [Fact]
+    public void ForMonth_PersonalHouseholdOnlyCategoryAppears()
+    {
+        var data = Data(exceptional: [new ExceptionalExpense { Month = May, CategoryId = 3, Amount = 60, Account = Account.B, IsHousehold = true }]);
+
+        var budget = BudgetCalculator.ForMonth(data, May);
+
+        var line = Assert.Single(budget.Lines);
+        Assert.Equal(3, line.CategoryId);
+        Assert.Equal(60m, line.Personal);
+        Assert.Equal(60m, line.Total);
+        Assert.Equal(0m, budget.CommonExpenses);
+    }
+
+    [Fact]
+    public void ForMonth_CommonStoredNotHouseholdStillCounts()
+    {
+        var data = Data(recurring: [new RecurringExpense { CategoryId = 1, Amount = 100, PeriodMonths = 1, Start = new YearMonth(2026, 1), Account = Account.Common, IsHousehold = false }]);
+
+        var budget = BudgetCalculator.ForMonth(data, May);
+
+        Assert.Equal(100m, Assert.Single(budget.Lines).Total);
+        Assert.Equal(100m, budget.CommonExpenses);
+    }
 }
