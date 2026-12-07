@@ -1,0 +1,44 @@
+@using System.Globalization
+@using BudgetFoyer.Web
+@using BudgetFoyer.Web.Charts
+@model DonutModel
+@functions {
+    private static string N(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
+}
+@{
+    var summary = string.Join(", ", Model.Slices.Select(s => $"{s.Label} {Fr.Money(s.Amount)} ({s.Percent} %)"));
+}
+<div class="d-flex flex-wrap align-items-center gap-4">
+    <svg viewBox="0 0 200 200" width="200" height="200" role="img"
+         aria-label="Répartition des dépenses du foyer : @summary" style="max-width:100%;height:auto">
+        <g transform="rotate(-90 100 100)">
+        @foreach (var s in Model.Slices)
+        {
+            <circle cx="100" cy="100" r="70" fill="none" stroke="@s.Color" stroke-width="26"
+                    stroke-dasharray="@N(s.Dash) @N(Model.Circumference - s.Dash)" stroke-dashoffset="@N(s.Offset)">
+                <title>@s.Label : @Fr.Money(s.Amount) (@s.Percent %)</title>
+            </circle>
+        }
+        </g>
+        <text x="100" y="100" text-anchor="middle" dominant-baseline="central" font-size="18" font-weight="700" fill="currentColor">@Fr.Money(Model.Total)</text>
+    </svg>
+    <ul class="list-unstyled mb-0 flex-grow-1">
+    @foreach (var s in Model.Slices)
+    {
+        <li class="d-flex align-items-center gap-2 py-1">
+            <span style="width:10px;height:10px;border-radius:50%;background:@s.Color;display:inline-block"></span>
+            <span class="flex-grow-1">@s.Label</span>
+            <span class="bf-muted">@s.Percent %</span>
+            <strong>@Fr.Money(s.Amount)</strong>
+        </li>
+    }
+    @foreach (var n in Model.Negatives)
+    {
+        <li class="d-flex align-items-center gap-2 py-1">
+            <span style="width:10px;height:10px;border-radius:50%;background:@n.Color;display:inline-block"></span>
+            <span class="flex-grow-1">@n.Label</span>
+            <strong>@Fr.Money(n.Amount)</strong>
+        </li>
+    }
+    </ul>
+</div>

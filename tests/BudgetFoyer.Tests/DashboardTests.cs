@@ -12,6 +12,8 @@ public class DashboardTests
     private static string Normalize(string html) =>
         Regex.Replace(WebUtility.HtmlDecode(html).Replace(' ', ' ').Replace(' ', ' '), @"\s+", " ");
 
+    private static string Plain(string html) => Regex.Replace(Regex.Replace(html, "<[^>]+>", " "), @"\s+", " ");
+
     private static async Task<string> GetAsync(HttpClient c, string url)
     {
         var r = await c.GetAsync(url);
@@ -167,8 +169,8 @@ public class DashboardTests
             var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
             await repo.AddAsync(new Contribution { Member = Member.A, Month = new YearMonth(2026, 11), Planned = 1000m });
         }
-        var text = await GetAsync(c, "/?month=2026-11");
-        Assert.Contains("Compte commun</a> : " + Normalize(Fr.Money(1000m)) + " *", text);
+        var text = Plain(await GetAsync(c, "/?month=2026-11"));
+        Assert.Contains("Compte commun " + Normalize(Fr.Money(1000m)) + " *", text);
         Assert.Contains("* Sans solde de départ : calculé à partir de 0.", text);
     }
 
@@ -217,5 +219,109 @@ public class DashboardTests
         var text = await GetAsync(c, "/?month=" + next);
         Assert.DoesNotContain("Aucune contribution saisie", text);
         Assert.Contains("Bob doit 100,00 € à Alice (prévisionnel)", text);
+    }
+
+    private static async Task SeedAsync(TestWebFactory f, Func<BudgetRepository, Task> seed)
+    {
+        using var scope = f.Services.CreateScope();
+        await seed(scope.ServiceProvider.GetRequiredService<BudgetRepository>());
+    }
+
+    private static string Section(string html, string start, string end)
+    {
+        var i = html.IndexOf(start, StringComparison.Ordinal);
+        Assert.True(i >= 0, start);
+        var j = html.IndexOf(end, i, StringComparison.Ordinal);
+        return j < 0 ? html[i..] : html[i..j];
+    }
+
+    [Fact]
+    public async Task Home_ShowsCardsWithVariation()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var m = new YearMonth(2026, 11);
+        await SeedAsync(f, async repo =>
+        {
+            await repo.AddAsync(new Contribution { Member = Member.A, Month = m, Planned = 1000m });
+            await repo.AddAsync(new Contribution { Member = Member.B, Month = m, Planned = 1000m });
+            await repo.AddAsync(new Income { Member = Member.A, Label = "Salaire", MonthlyAmount = 3000m, Start = m });
+        });
+        var text = await GetAsync(c, "/?month=2026-11");
+        var raw = Section(Section(text, "Soldes de fin de mois", "Aucune contribution"), "Compte de Alice", "Compte de Bob");
+        var card = Plain(raw);
+        Assert.Contains(Normalize("+ " + Fr.Money(2000m) + " ce mois"), card);
+        Assert.Contains("bf-up", raw);
+    }
+
+    [Fact]
+    public async Task Home_NotStartedAccount_ShowsDash()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var text = await GetAsync(c, "/?month=2026-11");
+        var card = Section(Section(text, "Soldes de fin de mois", "Aucune contribution"), "Compte de Bob", "Aucune contribution");
+        Assert.Contains("—", card);
+        Assert.DoesNotContain("ce mois", card);
+    }
+
+    [Fact]
+    public async Task Home_DonutMatchesHouseholdTotal()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var m = new YearMonth(2026, 11);
+        await SeedAsync(f, async repo =>
+        {
+            var cats = await repo.GetCategoriesAsync();
+            await repo.AddAsync(new CategoryActual { Month = m, CategoryId = cats[0].Id, Amount = 300m });
+            await repo.AddAsync(new CategoryActual { Month = m, CategoryId = cats[1].Id, Amount = 100m });
+        });
+        var html = await (await c.GetAsync("/?month=2026-11")).Content.ReadAsStringAsync();
+        Assert.Contains("role=\"img\"", html);
+        var text = Normalize(html);
+        Assert.Contains(Normalize(Fr.Money(300m)), text);
+        Assert.Contains(Normalize(Fr.Money(100m)), text);
+        Assert.Equal(2, Regex.Matches(html, "<circle[^>]*stroke-dasharray").Count);
+        Assert.Matches("<text[^>]*>\\s*" + Regex.Escape(Normalize(Fr.Money(400m))) + "\\s*</text>", text);
+    }
+
+    [Fact]
+    public async Task Home_NoExpense_ShowsEmptyMessage()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = await (await c.GetAsync("/?month=2026-11")).Content.ReadAsStringAsync();
+        Assert.Contains("Aucune dépense ce mois-ci", html);
+        Assert.DoesNotContain("<circle", html);
+    }
+
+    [Fact]
+    public async Task Home_MonthLinks_WorkWithAndWithoutHtmx()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = await (await c.GetAsync("/?month=2026-11")).Content.ReadAsStringAsync();
+        Assert.Matches("href=\"/?\\?month=2026-10\"", html);
+        Assert.Matches("hx-get=\"/?\\?month=2026-10\"", html);
+        Assert.Contains("hx-target=\"#home-content\"", html);
+        Assert.Contains("hx-push-url=\"true\"", html);
+        var req = new HttpRequestMessage(HttpMethod.Get, "/?month=2026-11");
+        req.Headers.Add("HX-Request", "true");
+        var r = await c.SendAsync(req);
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("id=\"home-content\"", await r.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Home_DetailTableInDetails()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var text = await GetAsync(c, "/?month=2026-11");
+        Assert.Contains("<details", text);
+        Assert.Contains("Voir le détail par catégorie", text);
+        var cat = (await (await c.GetAsync("/?month=2026-11")).Content.ReadAsStringAsync());
+        Assert.Contains("Perso (foyer)", cat);
     }
 }

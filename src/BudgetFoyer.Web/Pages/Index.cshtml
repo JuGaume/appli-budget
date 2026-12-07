@@ -1,17 +1,76 @@
 @page
 @model IndexModel
+@using BudgetFoyer.Web.Charts
 @{
     ViewData["Title"] = "Tableau de bord";
+    var prevUrl = Url.Page("Index", new { month = Model.Month.AddMonths(-1).ToString() });
+    var nextUrl = Url.Page("Index", new { month = Model.Month.AddMonths(1).ToString() });
+    var household = Model.Budget.Lines.Sum(l => l.Total);
 }
 
-<h1>Tableau de bord</h1>
+<div id="home-content">
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <h1 class="bf-page-title mb-0">@Model.MonthTitle</h1>
+    <div class="d-flex gap-2">
+        <a href="@prevUrl" hx-get="@prevUrl" hx-select="#home-content" hx-target="#home-content" hx-swap="outerHTML" hx-push-url="true" class="btn btn-sm btn-outline-secondary">&larr; @Model.PreviousLabel</a>
+        <a href="@nextUrl" hx-get="@nextUrl" hx-select="#home-content" hx-target="#home-content" hx-swap="outerHTML" hx-push-url="true" class="btn btn-sm btn-outline-secondary">@Model.NextLabel &rarr;</a>
+    </div>
+</div>
 
-<p class="d-flex flex-wrap align-items-center gap-3">
-    <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
-    <strong>@Model.Month</strong>
-    <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Mois suivant &raquo;</a>
-</p>
+<h2 class="visually-hidden">Soldes de fin de mois</h2>
+<div class="row g-3 mb-3">
+@foreach (var card in Model.Cards)
+{
+    <div class="col-12 col-md-4">
+        <a asp-page="/Comptes/Index" asp-route-account="@card.Key" asp-route-month="@Model.Month" class="bf-card d-block text-decoration-none h-100" style="color:inherit;border-top:4px solid @card.Color">
+            <div class="bf-muted" style="font-size:13px">@card.Title</div>
+            <div style="font-size:30px;font-weight:700">@(card.Closing is { } v ? Fr.Money(v) + (card.NoOpening ? " *" : "") : "—")</div>
+            @if (card.Variation is { } d)
+            {
+                <div class="@(d >= 0 ? "bf-up" : "bf-down")" style="font-size:13px">@(d >= 0 ? "+" : "−") @Fr.Money(Math.Abs(d)) ce mois</div>
+            }
+        </a>
+    </div>
+}
+</div>
+@if (Model.AnyNoOpening)
+{
+    <p class="small bf-muted">* Sans solde de départ : calculé à partir de 0.</p>
+}
 
+<p class="bf-banner fs-5">@Model.SettlementText</p>
+
+<div class="row g-3 mb-3">
+    <div class="col-12 col-lg-7">
+        <div class="bf-card h-100">
+            <div class="bf-card-title mb-3">Où part l'argent</div>
+            @if (Model.Donut.IsEmpty)
+            {
+                <p class="bf-muted mb-0">Aucune dépense ce mois-ci</p>
+            }
+            else
+            {
+                <partial name="_Donut" model="Model.Donut" />
+                @if (Model.Donut.Negatives.Count > 0)
+                {
+                    <p class="mt-2 mb-0 bf-muted">Total du foyer : @Fr.Money(Model.Budget.TotalExpenses)</p>
+                }
+            }
+        </div>
+    </div>
+    <div class="col-12 col-lg-5">
+        <div class="bf-card h-100">
+            <div class="bf-card-title mb-3">Le mois en bref</div>
+            <div class="d-flex justify-content-between py-1"><span>Revenus du foyer</span><strong>@Fr.Money(Model.Budget.TotalIncome)</strong></div>
+            <div class="d-flex justify-content-between py-1"><span>Dépenses du foyer</span><strong>@Fr.Money(Model.Budget.TotalExpenses)</strong></div>
+            <hr>
+            <div class="d-flex justify-content-between py-1"><span>Reste</span><strong class="@(Model.Remaining >= 0 ? "bf-up" : "bf-down")">@Fr.Money(Model.Remaining)</strong></div>
+        </div>
+    </div>
+</div>
+
+<details class="mb-3">
+<summary>Voir le détail par catégorie</summary>
 <div class="table-responsive">
     <table class="table">
         <thead>
@@ -49,22 +108,11 @@
     </table>
 </div>
 
-<p class="fs-5">@Model.SettlementText</p>
-
-<h2 class="h5">Soldes de fin de mois</h2>
-<ul class="list-unstyled">
-@foreach (var (key, title, closing, noOpening) in Model.Closings)
-{
-    <li><a asp-page="/Comptes/Index" asp-route-account="@key" asp-route-month="@Model.Month">@title</a> : @(closing is { } v ? Fr.Money(v) + (noOpening ? " *" : "") : "—")</li>
-}
-</ul>
-@if (Model.AnyNoOpening)
-{
-    <p class="small text-muted">* Sans solde de départ : calculé à partir de 0.</p>
-}
+</details>
 
 <p class="d-flex flex-wrap gap-2">
     <a asp-page="/Contributions/Index" asp-route-month="@Model.Month" class="btn btn-outline-primary">Contributions</a>
     <a asp-page="/Exceptional/Index" asp-route-month="@Model.Month" class="btn btn-outline-primary">Dépenses exceptionnelles</a>
     <a asp-page="/Actuals/Index" asp-route-month="@Model.Month" class="btn btn-outline-primary">Totaux réels</a>
 </p>
+</div>

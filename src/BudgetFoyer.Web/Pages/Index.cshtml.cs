@@ -1,9 +1,12 @@
 using BudgetFoyer.Core;
 using BudgetFoyer.Data;
+using BudgetFoyer.Web.Charts;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace BudgetFoyer.Web.Pages;
+
+public record AccountCard(string Key, string Title, string Color, decimal? Closing, decimal? Variation, bool NoOpening);
 
 public class IndexModel(BudgetRepository repo) : PageModel
 {
@@ -14,9 +17,23 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public IReadOnlyList<Category> Categories { get; private set; } = [];
     public string SettlementText { get; private set; } = "";
 
-    public IReadOnlyList<(string Key, string Title, decimal? Closing, bool NoOpening)> Closings { get; private set; } = [];
+    public IReadOnlyList<AccountCard> Cards { get; private set; } = [];
+    public DonutModel Donut { get; private set; } = null!;
 
-    public bool AnyNoOpening => Closings.Any(c => c.Closing is not null && c.NoOpening);
+    public bool AnyNoOpening => Cards.Any(c => c.Closing is not null && c.NoOpening);
+
+    public decimal Remaining => Balance;
+
+    public string MonthTitle => MonthLabel(Month, withYear: true);
+    public string PreviousLabel => MonthLabel(Month.AddMonths(-1), withYear: false);
+    public string NextLabel => MonthLabel(Month.AddMonths(1), withYear: false);
+
+    private static string MonthLabel(YearMonth m, bool withYear)
+    {
+        var name = Fr.Culture.DateTimeFormat.GetMonthName(m.Month);
+        if (!withYear) return name;
+        return char.ToUpper(name[0], Fr.Culture) + name[1..] + " " + m.Year;
+    }
 
     public decimal Balance => Budget.TotalIncome - Budget.TotalExpenses;
 
@@ -44,11 +61,22 @@ public class IndexModel(BudgetRepository repo) : PageModel
                 ? "Aucune contribution saisie pour ce mois"
                 : settlement;
 
-        Closings =
+        AccountCard Card(string key, Account account, string title)
+        {
+            var am = AccountCalculator.ForMonth(data, account, Month, current);
+            return new AccountCard(key, title, ChartPalette.ForAccount(account), am?.Closing,
+                am is null ? null : am.Closing - am.Opening, !AccountCalculator.HasOpening(data, account));
+        }
+
+        Cards =
         [
-            ("Common", "Compte commun", AccountCalculator.ForMonth(data, Account.Common, Month, current)?.Closing, !AccountCalculator.HasOpening(data, Account.Common)),
-            ("A", $"Compte de {nameA}", AccountCalculator.ForMonth(data, Account.A, Month, current)?.Closing, !AccountCalculator.HasOpening(data, Account.A)),
-            ("B", $"Compte de {nameB}", AccountCalculator.ForMonth(data, Account.B, Month, current)?.Closing, !AccountCalculator.HasOpening(data, Account.B)),
+            Card("Common", Account.Common, "Compte commun"),
+            Card("A", Account.A, $"Compte de {nameA}"),
+            Card("B", Account.B, $"Compte de {nameB}"),
         ];
+
+        Donut = DonutChart.Build(Budget.Lines
+            .Select(l => new DonutPart(CategoryName(l.CategoryId), l.Total, ChartPalette.ForCategory(Categories, l.CategoryId)))
+            .ToList());
     }
 }
