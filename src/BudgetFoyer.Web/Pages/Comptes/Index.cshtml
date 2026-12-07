@@ -1,0 +1,68 @@
+@page
+@model BudgetFoyer.Web.Pages.Comptes.IndexModel
+@{
+    ViewData["Title"] = Model.Title;
+    var acc = Model.Account.ToString();
+}
+
+<h1>@Model.Title</h1>
+
+<p class="d-flex flex-wrap align-items-center gap-3">
+    <a asp-page="Index" asp-route-account="@acc" asp-route-month="@Model.Month.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
+    <strong>@Model.Month</strong>
+    <a asp-page="Index" asp-route-account="@acc" asp-route-month="@Model.Month.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Mois suivant &raquo;</a>
+</p>
+
+@if (Model.Data is { } d)
+{
+    <p class="fs-5">Solde début : <strong>@Fr.Money(d.Opening)</strong></p>
+
+    <h2 class="h4">Entrées</h2>
+    <div class="table-responsive">
+        <table class="table">
+            <tbody>
+            @foreach (var l in d.In)
+            {
+                <tr><td>@Model.Describe(l)</td><td class="text-end">@Fr.Money(l.Amount)</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <h2 class="h4">Sorties</h2>
+    <div class="table-responsive">
+        <table class="table">
+            <tbody>
+            @foreach (var l in d.Out)
+            {
+                <tr><td>@Model.Describe(l)</td><td class="text-end">@Fr.Money(l.Amount)</td></tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <p class="fs-5">Solde fin : <strong>@Fr.Money(d.Closing)</strong></p>
+}
+else
+{
+    <p class="alert alert-info">Pas encore de solde pour ce mois. Saisissez un solde de départ ci-dessous.</p>
+}
+
+<h2 class="h4">Solde de départ</h2>
+@if (Model.Error is { } err)
+{
+    <div class="alert alert-danger">@err</div>
+}
+<form method="post" asp-page-handler="Opening" asp-route-account="@acc" asp-route-month="@Model.Month" class="row g-2 align-items-end">
+    <div class="col-auto">
+        <label class="form-label" for="OpeningMonth">Mois</label>
+        <input class="form-control" id="OpeningMonth" name="OpeningMonth" value="@Model.OpeningMonth" placeholder="AAAA-MM" />
+    </div>
+    <div class="col-auto">
+        <label class="form-label" for="OpeningAmount">Montant</label>
+        <input class="form-control" id="OpeningAmount" name="OpeningAmount" value="@Model.OpeningAmount" inputmode="decimal" />
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+    </div>
+</form>

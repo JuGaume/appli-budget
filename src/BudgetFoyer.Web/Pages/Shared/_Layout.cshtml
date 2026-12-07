@@ -1,3 +1,5 @@
+@inject BudgetFoyer.Data.BudgetRepository Repo
+@{ var (navA, navB) = await BudgetFoyer.Web.MemberNames.LoadAsync(Repo); }
 <!DOCTYPE html>
 <html lang="fr">
 <head>
@@ -22,6 +24,15 @@
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-page="/Forecast">Prévisionnel</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-page="/Comptes/Index" asp-route-account="Common">Compte commun</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-page="/Comptes/Index" asp-route-account="A">Compte de @navA</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link text-dark" asp-area="" asp-page="/Comptes/Index" asp-route-account="B">Compte de @navB</a>
                         </li>
                         <li class="nav-item">
                             <a class="nav-link text-dark" asp-area="" asp-page="/Recurring/Index">Dépenses habituelles</a>

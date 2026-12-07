@@ -1,0 +1,126 @@
+using System.Net;
+using BudgetFoyer.Core;
+using BudgetFoyer.Data;
+using BudgetFoyer.Web;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace BudgetFoyer.Tests;
+
+public class AccountPagesTests
+{
+    private static readonly YearMonth M = new(2026, 3);
+
+    private static async Task SeedAsync(TestWebFactory f, Func<BudgetRepository, Task> seed)
+    {
+        using var scope = f.Services.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+        await repo.SeedCategoriesAsync();
+        await seed(repo);
+    }
+
+    private static async Task<string> GetAsync(HttpClient c, string url) =>
+        WebUtility.HtmlDecode(await (await c.GetAsync(url)).Content.ReadAsStringAsync());
+
+    [Fact]
+    public async Task CommonPage_ShowsContributionsAndClosing()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        await SeedAsync(f, async r =>
+        {
+            await r.AddAsync(new Contribution { Member = Member.A, Month = M, Planned = 1000, Extra = 200 });
+            await r.AddAsync(new Contribution { Member = Member.B, Month = M, Planned = 800 });
+        });
+
+        var html = await GetAsync(c, "/Comptes?account=Common&month=2026-03");
+
+        Assert.Contains("Compte commun", html);
+        Assert.Contains("Contribution de Alice", html);
+        Assert.Contains("Versement exceptionnel de Alice", html);
+        Assert.Contains("Contribution de Bob", html);
+        Assert.Contains("Solde fin", html);
+        Assert.Contains(Fr.Money(2000m), html);
+    }
+
+    [Fact]
+    public async Task PersonalPage_ShowsReimbursementLine()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        await SeedAsync(f, async r =>
+        {
+            await r.AddAsync(new Contribution { Member = Member.A, Month = M, Planned = 1000 });
+            await r.AddAsync(new Contribution { Member = Member.B, Month = M, Planned = 800 });
+            await r.AddAsync(new ExceptionalExpense { Month = M, Label = "Courses", CategoryId = 1, Amount = 100, Account = Account.A, IsHousehold = true });
+        });
+
+        var a = await GetAsync(c, "/Comptes?account=A&month=2026-03");
+        Assert.Contains("Compte de Alice", a);
+        Assert.Contains("Remboursement reçu de Bob", a);
+        Assert.Contains("Courses", a);
+
+        var b = await GetAsync(c, "/Comptes?account=B&month=2026-03");
+        Assert.Contains("Remboursement versé à Alice", b);
+    }
+
+    [Fact]
+    public async Task AccountPage_BeforeStart_ShowsMessage()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = await GetAsync(c, "/Comptes?account=A&month=2026-03");
+        Assert.Contains("Pas encore de solde pour ce mois. Saisissez un solde de départ ci-dessous.", html);
+    }
+
+    [Fact]
+    public async Task Opening_AcceptsNegative()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var r = await TestWebFactory.PostFormAsync(c, "/Comptes?account=A&handler=Opening",
+            new() { ["OpeningMonth"] = "2026-03", ["OpeningAmount"] = "-250,50" }, "/Comptes?account=A");
+        Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+
+        using var scope = f.Services.CreateScope();
+        var data = await scope.ServiceProvider.GetRequiredService<BudgetRepository>().LoadAsync();
+        Assert.Equal(-250.50m, data.Openings!.Single(o => o.Account == Account.A).Balance);
+
+        var html = await GetAsync(c, r.Headers.Location!.ToString());
+        Assert.Contains("Solde début", html);
+        Assert.Contains(Fr.Money(-250.50m), html);
+    }
+
+    [Fact]
+    public async Task Opening_InvalidAmountRejected()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var r = await TestWebFactory.PostFormAsync(c, "/Comptes?account=A&handler=Opening",
+            new() { ["OpeningMonth"] = "2026-03", ["OpeningAmount"] = "abc" }, "/Comptes?account=A");
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("Le montant n'est pas valide.", WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()));
+
+        using var scope = f.Services.CreateScope();
+        var data = await scope.ServiceProvider.GetRequiredService<BudgetRepository>().LoadAsync();
+        Assert.Empty(data.Openings!);
+    }
+
+    [Fact]
+    public async Task Nav_ShowsAccountTabsWithNames()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = await GetAsync(c, "/");
+        Assert.Contains("Compte commun", html);
+        Assert.Contains("Compte de Alice", html);
+        Assert.Contains("Compte de Bob", html);
+    }
+
+    [Fact]
+    public async Task UnknownAccount_Returns404()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync("/Comptes?account=Z")).StatusCode);
+    }
+}

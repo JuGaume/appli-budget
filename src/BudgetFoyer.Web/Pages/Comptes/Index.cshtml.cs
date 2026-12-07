@@ -1,0 +1,78 @@
+using BudgetFoyer.Core;
+using BudgetFoyer.Data;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace BudgetFoyer.Web.Pages.Comptes;
+
+public class IndexModel(BudgetRepository repo) : PageModel
+{
+    [BindProperty(SupportsGet = true, Name = "account")] public string? AccountText { get; set; }
+    [BindProperty(SupportsGet = true, Name = "month")] public string? MonthText { get; set; }
+
+    [BindProperty] public string? OpeningMonth { get; set; }
+    [BindProperty] public string? OpeningAmount { get; set; }
+
+    public Account Account { get; private set; } = Account.Common;
+    public YearMonth Month { get; private set; }
+    public string NameA { get; private set; } = "A";
+    public string NameB { get; private set; } = "B";
+    public AccountMonth? Data { get; private set; }
+    public string? Error { get; private set; }
+
+    public string Title => Account == Account.Common ? "Compte commun" : $"Compte de {AccountNames.Label(Account, NameA, NameB)}";
+
+    public string Describe(AccountLine l)
+    {
+        string Name(Member? m) => m == Member.B ? NameB : NameA;
+        return l.Kind switch
+        {
+            LineKind.Income or LineKind.Expense => l.Label ?? "",
+            LineKind.Contribution => $"Contribution de {Name(l.Member)}",
+            LineKind.Extra => $"Versement exceptionnel de {Name(l.Member)}",
+            LineKind.CommonExpenses => "Dépenses du compte commun",
+            LineKind.ReimbursementReceived => $"Remboursement reçu de {Name(l.Member)}",
+            LineKind.ReimbursementPaid => $"Remboursement versé à {Name(l.Member)}",
+            _ => "",
+        };
+    }
+
+    private async Task<bool> InitAsync()
+    {
+        if (string.IsNullOrWhiteSpace(AccountText)) Account = Account.Common;
+        else if (AccountNames.TryParse(AccountText, out var a)) Account = a;
+        else return false;
+        Month = CurrentMonth.Resolve(MonthText);
+        (NameA, NameB) = await MemberNames.LoadAsync(repo);
+        return true;
+    }
+
+    public async Task<IActionResult> OnGetAsync()
+    {
+        if (!await InitAsync()) return NotFound();
+        var data = await repo.LoadAsync();
+        Data = AccountCalculator.ForMonth(data, Account, Month, CurrentMonth.Resolve(null));
+        var opening = (data.Openings ?? []).Where(o => o.Account == Account).OrderByDescending(o => o.Month).FirstOrDefault();
+        OpeningMonth = (opening?.Month ?? Month).ToString();
+        OpeningAmount = opening is null ? "" : MoneyParser.ToField(opening.Balance);
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostOpeningAsync()
+    {
+        if (!await InitAsync()) return NotFound();
+        ModelState.Clear();
+        if (!MonthParser.TryParse(OpeningMonth, out var month))
+            Error = "Le mois n'est pas valide (format AAAA-MM).";
+        else if (!MoneyParser.TryParse(OpeningAmount, out var amount))
+            Error = "Le montant n'est pas valide.";
+        else
+        {
+            await repo.SetOpeningAsync(Account, month, amount);
+            return RedirectToPage(new { account = Account.ToString(), month = month.ToString() });
+        }
+        var data = await repo.LoadAsync();
+        Data = AccountCalculator.ForMonth(data, Account, Month, CurrentMonth.Resolve(null));
+        return Page();
+    }
+}
