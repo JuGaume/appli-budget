@@ -17,17 +17,19 @@
 <form method="post" asp-route-month="@Model.Month">
     <div asp-validation-summary="All" class="text-danger"></div>
     <table class="table col-md-6">
-        <thead><tr><th>Membre</th><th>Prévu</th><th>Réel (facultatif)</th></tr></thead>
+        <thead><tr><th>Membre</th><th>Prévu</th><th>Réel (facultatif)</th><th>Versement exceptionnel (hors partage)</th></tr></thead>
         <tbody>
             <tr>
                 <td>@Model.NameA</td>
                 <td><input asp-for="PlannedA" class="form-control" inputmode="decimal" /></td>
                 <td><input asp-for="ActualA" class="form-control" inputmode="decimal" /></td>
+                <td><input asp-for="ExtraA" class="form-control" inputmode="decimal" aria-label="Versement exceptionnel (hors partage) de @Model.NameA" /></td>
             </tr>
             <tr>
                 <td>@Model.NameB</td>
                 <td><input asp-for="PlannedB" class="form-control" inputmode="decimal" /></td>
                 <td><input asp-for="ActualB" class="form-control" inputmode="decimal" /></td>
+                <td><input asp-for="ExtraB" class="form-control" inputmode="decimal" aria-label="Versement exceptionnel (hors partage) de @Model.NameB" /></td>
             </tr>
         </tbody>
     </table>

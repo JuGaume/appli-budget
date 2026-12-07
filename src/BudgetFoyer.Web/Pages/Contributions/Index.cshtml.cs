@@ -14,6 +14,8 @@ public class IndexModel(BudgetRepository repo) : PageModel
     [BindProperty] public string? ActualA { get; set; }
     [BindProperty] public string PlannedB { get; set; } = "";
     [BindProperty] public string? ActualB { get; set; }
+    [BindProperty] public string? ExtraA { get; set; }
+    [BindProperty] public string? ExtraB { get; set; }
 
     public YearMonth Month { get; private set; }
     public string NameA { get; private set; } = "A";
@@ -30,6 +32,8 @@ public class IndexModel(BudgetRepository repo) : PageModel
         ActualA = a?.Actual is { } aa ? MoneyParser.ToField(aa) : "";
         PlannedB = MoneyParser.ToField(b?.Planned ?? LatestEarlierPlanned(all, Member.B));
         ActualB = b?.Actual is { } ba ? MoneyParser.ToField(ba) : "";
+        ExtraA = a is { Extra: not 0m } ? MoneyParser.ToField(a.Extra) : "";
+        ExtraB = b is { Extra: not 0m } ? MoneyParser.ToField(b.Extra) : "";
     }
 
     private decimal LatestEarlierPlanned(IEnumerable<Contribution> all, Member member) =>
@@ -45,25 +49,38 @@ public class IndexModel(BudgetRepository repo) : PageModel
 
         var okA = TryAmounts("A", PlannedA, ActualA, out var plannedA, out var actualA);
         var okB = TryAmounts("B", PlannedB, ActualB, out var plannedB, out var actualB);
-        if (!okA || !okB) return Page();
+        var extraOkA = TryExtra("A", ExtraA, out var extraA);
+        var extraOkB = TryExtra("B", ExtraB, out var extraB);
+        if (!okA || !okB || !extraOkA || !extraOkB) return Page();
 
         var existing = (await repo.LoadAsync()).Contributions.Where(c => c.Month == Month).ToList();
-        await SaveAsync(existing, Member.A, plannedA, actualA);
-        await SaveAsync(existing, Member.B, plannedB, actualB);
+        await SaveAsync(existing, Member.A, plannedA, actualA, extraA);
+        await SaveAsync(existing, Member.B, plannedB, actualB, extraB);
         return RedirectToPage(new { month = Month.ToString() });
     }
 
-    private async Task SaveAsync(List<Contribution> existing, Member member, decimal planned, decimal? actual)
+    private async Task SaveAsync(List<Contribution> existing, Member member, decimal planned, decimal? actual, decimal extra)
     {
         var row = existing.FirstOrDefault(c => c.Member == member);
         if (row is null)
-            await repo.AddAsync(new Contribution { Member = member, Month = Month, Planned = planned, Actual = actual });
+            await repo.AddAsync(new Contribution { Member = member, Month = Month, Planned = planned, Actual = actual, Extra = extra });
         else
         {
             row.Planned = planned;
             row.Actual = actual;
+            row.Extra = extra;
             await repo.UpdateAsync(row);
         }
+    }
+
+    private bool TryExtra(string who, string? text, out decimal value)
+    {
+        value = 0m;
+        if (string.IsNullOrWhiteSpace(text)) return true;
+        if (MoneyParser.TryParse(text, out value) && value >= 0) return true;
+        value = 0m;
+        ModelState.AddModelError("Extra" + who, $"Le versement exceptionnel de {(who == "A" ? NameA : NameB)} doit être un nombre positif ou nul.");
+        return false;
     }
 
     private bool TryAmounts(string who, string? planned, string? actual, out decimal plannedValue, out decimal? actualValue)
