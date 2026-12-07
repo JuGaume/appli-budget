@@ -206,6 +206,63 @@ public class RecurringImportPageTests
     }
 
     [Fact]
+    public async Task Confirm_Twice_SecondSavesNothing()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var bytes = TwoRows();
+        Assert.Equal(HttpStatusCode.Redirect, (await ConfirmAsync(c, bytes)).StatusCode);
+        var second = await ConfirmAsync(c, bytes);
+        Assert.Equal(HttpStatusCode.OK, second.StatusCode);
+        Assert.Contains("Ces dépenses semblent déjà importées — rien n'a été ajouté.", WebUtility.HtmlDecode(await second.Content.ReadAsStringAsync()));
+        Assert.Equal(2, await CountAsync(f));
+    }
+
+    [Fact]
+    public async Task Preview_ConfirmButtonDisablesItselfOnSubmit()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = await (await UploadAsync(c, TwoRows())).Content.ReadAsStringAsync();
+        Assert.Matches("<form(?=[^>]*handler=Confirm)(?=[^>]*onsubmit=)[^>]*>", html);
+    }
+
+    [Fact]
+    public async Task Upload_FileLevelError_HasNoPerLineHeading()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = await (await UploadAsync(c, "pas un excel"u8.ToArray())).Content.ReadAsStringAsync();
+        Assert.Contains("Fichier illisible", html);
+        Assert.DoesNotContain("Le fichier contient des erreurs", html);
+    }
+
+    [Fact]
+    public async Task Confirm_InvalidBase64_ShowsSizeMessage()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var r = await c.PostAsync("/Recurring/Import?handler=Confirm", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = await TokenAsync(c), ["FileBase64"] = "!!!notbase64",
+        }));
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("Choisissez un fichier Excel de 1 Mo au plus.", await r.Content.ReadAsStringAsync());
+        Assert.Equal(0, await CountAsync(f));
+    }
+
+    [Fact]
+    public async Task Confirm_PayloadOverLimit_ShowsSizeMessage()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var r = await ConfirmAsync(c, new byte[1_048_577]);
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        Assert.Contains("Choisissez un fichier Excel de 1 Mo au plus.", await r.Content.ReadAsStringAsync());
+        Assert.Equal(0, await CountAsync(f));
+    }
+
+    [Fact]
     public async Task RecurringList_ShowsImportButtons()
     {
         using var f = new TestWebFactory();

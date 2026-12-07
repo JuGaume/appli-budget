@@ -7,23 +7,20 @@
 <h1>Importer des dépenses habituelles</h1>
 <p><a asp-page="Index">&larr; Retour aux dépenses habituelles</a></p>
 
-@if (Model.Errors.Count > 0)
+@if (Model.FileError is not null)
+{
+    <div class="alert alert-danger"><p class="mb-0">@Model.FileError</p></div>
+}
+else if (Model.Errors.Count > 0)
 {
     <div class="alert alert-danger">
-        @if (Model.Errors.Count == 1 && Model.Errors[0] == ImportModel.FileMessage)
-        {
-            <p class="mb-0">@Model.Errors[0]</p>
-        }
-        else
-        {
-            <p class="fw-bold">Le fichier contient des erreurs — rien n'a été importé</p>
-            <ul class="mb-0">
-                @foreach (var e in Model.Errors)
-                {
-                    <li>@e</li>
-                }
-            </ul>
-        }
+        <p class="fw-bold">Le fichier contient des erreurs — rien n'a été importé</p>
+        <ul class="mb-0">
+            @foreach (var e in Model.Errors)
+            {
+                <li>@e</li>
+            }
+        </ul>
     </div>
 }
 
@@ -50,7 +47,7 @@
         }
         </tbody>
     </table>
-    <form method="post" asp-page-handler="Confirm">
+    <form method="post" asp-page-handler="Confirm" onsubmit="var b=this.querySelector('button[type=submit]'); if (b) { b.disabled = true; }">
         <input type="hidden" name="FileBase64" value="@Model.PreviewFile" />
         <button type="submit" class="btn btn-primary">Importer @Model.Preview.Count @if (Model.Preview.Count == 1) {<text>dépense</text>} else {<text>dépenses</text>}</button>
         <a asp-page="Import" class="btn btn-outline-secondary">Annuler</a>

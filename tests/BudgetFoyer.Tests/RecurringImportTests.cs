@@ -85,6 +85,25 @@ public class RecurringImportTests
     }
 
     [Fact]
+    public void Read_TwoDigitYearText_IsInvalid()
+    {
+        var r = Read(ws => Row(ws, 2, "A", "Courses", 1, "Mensuelle", "01/26", ""));
+        Assert.False(r.Ok);
+        Assert.Contains("Ligne 2 : le mois de début est invalide.", r.Errors);
+    }
+
+    [Fact]
+    public void Read_NumericMonthCell_IsTreatedAsDateSerial()
+    {
+        var serial = new DateTime(2026, 1, 15).ToOADate();
+        var ok = Read(ws => Row(ws, 2, "A", "Courses", 1, "Mensuelle", serial, ""));
+        Assert.True(ok.Ok, string.Join("|", ok.Errors));
+        Assert.Equal(new YearMonth(2026, 1), Assert.Single(ok.Rows).Start);
+        var bad = Read(ws => Row(ws, 2, "A", "Courses", 1, "Mensuelle", 100000, ""));
+        Assert.Contains("Ligne 2 : le mois de début est invalide.", bad.Errors);
+    }
+
+    [Fact]
     public void Read_AmountNumberOrFrenchText()
     {
         var ok = Read(ws =>

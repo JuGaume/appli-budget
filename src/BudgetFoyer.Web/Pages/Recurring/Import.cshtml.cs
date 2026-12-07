@@ -16,6 +16,8 @@ public class ImportModel(BudgetRepository repo) : PageModel
     [BindProperty] public string? FileBase64 { get; set; }
 
     public IReadOnlyList<string> Errors { get; private set; } = [];
+    /// <summary>File-level problem (unreadable file, wrong template, size...): shown without the per-line heading.</summary>
+    public string? FileError { get; private set; }
     public IReadOnlyList<PreviewRow> Preview { get; private set; } = [];
     public string PreviewFile { get; private set; } = "";
     public IReadOnlyDictionary<int, string> CategoryNames { get; private set; } = new Dictionary<int, string>();
@@ -37,7 +39,7 @@ public class ImportModel(BudgetRepository repo) : PageModel
     {
         if (Upload is null || Upload.Length == 0 || Upload.Length > MaxBytes)
         {
-            Errors = [FileMessage];
+            FileError = FileMessage;
             return Page();
         }
         byte[] bytes;
@@ -54,14 +56,20 @@ public class ImportModel(BudgetRepository repo) : PageModel
         var bytes = Decode(FileBase64);
         if (bytes is null || bytes.Length == 0 || bytes.Length > MaxBytes)
         {
-            Errors = [FileMessage];
+            FileError = FileMessage;
             return Page();
         }
         var (a, b) = await MemberNames.LoadAsync(repo);
         var result = ReadFile(bytes, await repo.GetCategoriesAsync(), a, b);
         if (!result.Ok || result.Rows.Count == 0)
         {
-            Errors = result.Ok ? ["Le fichier ne contient aucune dépense."] : result.Errors;
+            SetFailure(result);
+            return Page();
+        }
+        var existing = (await repo.LoadAsync()).Recurring.Select(r => r.Label.Trim().ToLowerInvariant()).ToHashSet();
+        if (result.Rows.All(r => existing.Contains(r.Label.Trim().ToLowerInvariant())))
+        {
+            FileError = "Ces dépenses semblent déjà importées — rien n'a été ajouté.";
             return Page();
         }
         await repo.AddRangeAsync(result.Rows);
@@ -74,14 +82,9 @@ public class ImportModel(BudgetRepository repo) : PageModel
         var categories = await repo.GetCategoriesAsync();
         (NameA, NameB) = await MemberNames.LoadAsync(repo);
         var result = ReadFile(bytes, categories, NameA, NameB);
-        if (!result.Ok)
+        if (!result.Ok || result.Rows.Count == 0)
         {
-            Errors = result.Errors;
-            return Page();
-        }
-        if (result.Rows.Count == 0)
-        {
-            Errors = ["Le fichier ne contient aucune dépense."];
+            SetFailure(result);
             return Page();
         }
         CategoryNames = categories.ToDictionary(c => c.Id, c => c.Name);
@@ -89,6 +92,13 @@ public class ImportModel(BudgetRepository repo) : PageModel
         Preview = result.Rows.Select(r => new PreviewRow(r, existing.Contains(r.Label.Trim().ToLowerInvariant()))).ToList();
         PreviewFile = Convert.ToBase64String(bytes);
         return Page();
+    }
+
+    private void SetFailure(ImportResult result)
+    {
+        if (result.Ok) FileError = "Le fichier ne contient aucune dépense.";
+        else if (result.IsFileLevel) FileError = result.Errors[0];
+        else Errors = result.Errors;
     }
 
     private static ImportResult ReadFile(byte[] bytes, IReadOnlyList<Category> categories, string a, string b)

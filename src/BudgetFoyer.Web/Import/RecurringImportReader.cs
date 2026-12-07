@@ -4,7 +4,7 @@ using ClosedXML.Excel;
 
 namespace BudgetFoyer.Web.Import;
 
-public record ImportResult(IReadOnlyList<RecurringExpense> Rows, IReadOnlyList<string> Errors)
+public record ImportResult(IReadOnlyList<RecurringExpense> Rows, IReadOnlyList<string> Errors, bool IsFileLevel = false)
 {
     public bool Ok => Errors.Count == 0;
 }
@@ -15,7 +15,7 @@ public static class RecurringImportReader
     public const int MaxRows = 500;
     private const int Columns = 8;
 
-    private static ImportResult Fail(string message) => new([], [message]);
+    private static ImportResult Fail(string message) => new([], [message], true);
 
     public static ImportResult Read(Stream xlsx, IReadOnlyList<Category> categories, string nameA, string nameB)
     {
@@ -142,16 +142,33 @@ public static class RecurringImportReader
         if (cell.DataType == XLDataType.DateTime)
         {
             var d = cell.GetDateTime();
+            if (d.Year is < 1900 or > 2100) return false;
             month = new YearMonth(d.Year, d.Month);
             return true;
         }
-        var text = cell.GetString().Trim();
-        var parts = text.Split('/');
-        if (parts.Length == 2 && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var m)
-            && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var y) && y is >= 1 and <= 9999 && m is >= 1 and <= 12)
+        if (cell.DataType == XLDataType.Number)
         {
-            month = new YearMonth(y, m);
-            return true;
+            // A date whose format was lost shows up as a serial number (e.g. 46023).
+            try
+            {
+                var d = DateTime.FromOADate(cell.GetDouble());
+                if (d.Year is < 1900 or > 2100) return false;
+                month = new YearMonth(d.Year, d.Month);
+                return true;
+            }
+            catch (ArgumentException) { return false; }
+        }
+        var text = cell.GetString().Trim();
+        if (text.Contains('/'))
+        {
+            var parts = text.Split('/');
+            if (parts.Length == 2 && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var m)
+                && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var y) && y is >= 1900 and <= 2100 && m is >= 1 and <= 12)
+            {
+                month = new YearMonth(y, m);
+                return true;
+            }
+            return false;
         }
         return MonthParser.TryParse(text, out month);
     }
