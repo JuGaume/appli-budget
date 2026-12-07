@@ -34,7 +34,7 @@ public class AccountPagesTests
 
         var html = await GetAsync(c, "/Comptes?account=Common&month=2026-03");
 
-        Assert.Contains("<h1>Compte commun</h1>", html);
+        Assert.Contains("Compte commun</h1>", html);
         Assert.Contains("Contribution de Alice", html);
         Assert.Contains("Versement exceptionnel de Alice", html);
         Assert.Contains("Contribution de Bob", html);
@@ -55,7 +55,7 @@ public class AccountPagesTests
         });
 
         var a = await GetAsync(c, "/Comptes?account=A&month=2026-03");
-        Assert.Contains("<h1>Compte de Alice</h1>", a);
+        Assert.Contains("Compte de Alice</h1>", a);
         Assert.Contains("Remboursement reçu de Bob", a);
         Assert.Contains("Courses", a);
 

@@ -45,3 +45,5 @@ dotnet run --project src/BudgetFoyer.Web
 ```
 
 Ouvrez ensuite `http://localhost:5080` dans le navigateur Windows.
+
+Les graphiques (donut des dépenses, courbe des soldes sur 12 mois) sont rendus en SVG côté serveur, sans bibliothèque JavaScript.

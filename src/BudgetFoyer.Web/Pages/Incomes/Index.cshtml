@@ -4,16 +4,17 @@
     ViewData["Title"] = "Revenus";
 }
 
-<h1>Revenus</h1>
+<h1 class="bf-page-title mb-3">Revenus</h1>
 <p><a asp-page="Edit" class="btn btn-primary">Ajouter un revenu</a></p>
 
 @if (Model.Items.Count == 0)
 {
-    <p class="text-muted">Aucun revenu.</p>
+    <div class="bf-card"><p class="bf-muted mb-0">Aucun revenu.</p></div>
 }
 else
 {
-    <table class="table">
+    <div class="bf-card"><div class="table-responsive">
+    <table class="table align-middle">
         <thead>
             <tr><th>Membre</th><th>Libellé</th><th class="text-end">Montant mensuel</th><th>Début</th><th>Fin</th><th></th></tr>
         </thead>
@@ -36,4 +37,5 @@ else
         }
         </tbody>
     </table>
+    </div></div>
 }

@@ -4,15 +4,16 @@
     ViewData["Title"] = "Profils";
 }
 
-<h1>Profils</h1>
+<h1 class="bf-page-title mb-3">Profils</h1>
 <p>Les deux prénoms affichés dans l'application.</p>
 
 @if (Model.Saved)
 {
-    <div class="alert alert-success col-md-5">Prénoms enregistrés.</div>
+    <div class="alert alert-success col-md-6">Prénoms enregistrés.</div>
 }
 
-<form method="post" class="col-md-5">
+<div class="bf-card col-md-6">
+<form method="post">
     <div asp-validation-summary="All" class="text-danger"></div>
     <div class="mb-3">
         <label asp-for="NameA" class="form-label"></label>
@@ -24,3 +25,4 @@
     </div>
     <button type="submit" class="btn btn-primary">Enregistrer</button>
 </form>
+</div>

@@ -4,10 +4,11 @@
     ViewData["Title"] = "Configuration";
 }
 
-<h1>Bienvenue</h1>
+<h1 class="bf-page-title mb-3">Bienvenue</h1>
 <p>Pas de compte ni de mot de passe : indiquez simplement les deux prénoms du foyer.</p>
 
-<form method="post" class="col-md-5">
+<div class="bf-card col-md-6">
+<form method="post">
     <div asp-validation-summary="All" class="text-danger"></div>
     <div class="mb-3">
         <label asp-for="NameA" class="form-label"></label>
@@ -19,3 +20,4 @@
     </div>
     <button type="submit" class="btn btn-primary">Commencer</button>
 </form>
+</div>

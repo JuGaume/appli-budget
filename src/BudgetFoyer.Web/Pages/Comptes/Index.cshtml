@@ -1,11 +1,12 @@
 @page
 @model BudgetFoyer.Web.Pages.Comptes.IndexModel
+@using BudgetFoyer.Web.Charts
 @{
     ViewData["Title"] = Model.Title;
     var acc = Model.Account.ToString();
 }
 
-<h1>@Model.Title</h1>
+<h1 class="bf-page-title mb-3"><span class="d-inline-block rounded-circle me-2 align-middle" style="width:14px;height:14px;background:@ChartPalette.ForAccount(Model.Account)"></span>@Model.Title</h1>
 
 <p class="d-flex flex-wrap align-items-center gap-3">
     <a asp-page="Index" asp-route-account="@acc" asp-route-month="@Model.Month.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
@@ -15,16 +16,17 @@
 
 @if (Model.NoOpeningSince is not null)
 {
-    <p class="alert alert-warning">@Model.NoOpeningNote</p>
+    <p class="bf-banner mb-3">@Model.NoOpeningNote</p>
 }
 
 @if (Model.Data is { } d)
 {
+    <div class="bf-card mb-4">
     <p class="fs-5">Solde début : <strong>@Fr.Money(d.Opening)</strong></p>
 
-    <h2 class="h4">Entrées</h2>
+    <h2 class="bf-card-title">Entrées</h2>
     <div class="table-responsive">
-        <table class="table">
+        <table class="table align-middle">
             <tbody>
             @foreach (var l in d.In)
             {
@@ -34,9 +36,9 @@
         </table>
     </div>
 
-    <h2 class="h4">Sorties</h2>
+    <h2 class="bf-card-title">Sorties</h2>
     <div class="table-responsive">
-        <table class="table">
+        <table class="table align-middle">
             <tbody>
             @foreach (var l in d.Out)
             {
@@ -46,14 +48,16 @@
         </table>
     </div>
 
-    <p class="fs-5">Solde fin : <strong>@Fr.Money(d.Closing)</strong></p>
+    <p class="fs-5 mb-0">Solde fin : <strong>@Fr.Money(d.Closing)</strong></p>
+    </div>
 }
 else
 {
-    <p class="alert alert-info">Pas encore de solde pour ce mois. Saisissez un solde de départ ci-dessous.</p>
+    <p class="bf-banner mb-4">Pas encore de solde pour ce mois. Saisissez un solde de départ ci-dessous.</p>
 }
 
-<h2 class="h4">Solde de départ</h2>
+<div class="bf-card">
+<h2 class="bf-card-title">Solde de départ</h2>
 @if (Model.Error is { } err)
 {
     <div class="alert alert-danger">@err</div>
@@ -71,3 +75,4 @@ else
         <button type="submit" class="btn btn-primary">Enregistrer</button>
     </div>
 </form>
+</div>

@@ -48,4 +48,24 @@ public class LayoutTests(TestWebFactory factory) : IClassFixture<TestWebFactory>
         var font = await client.GetAsync("/lib/inter/inter-latin-wght-normal.woff2");
         Assert.Equal(HttpStatusCode.OK, font.StatusCode);
     }
+
+    [Theory]
+    [InlineData("/Comptes?account=Common")]
+    [InlineData("/Recurring")]
+    [InlineData("/Exceptional")]
+    [InlineData("/Incomes")]
+    [InlineData("/Contributions")]
+    [InlineData("/Actuals")]
+    [InlineData("/Profils")]
+    [InlineData("/Forecast")]
+    [InlineData("/")]
+    public async Task AllPages_UseThemeCards(string url)
+    {
+        var client = await factory.CreateClientWithProfilesAsync();
+        var response = await client.GetAsync(url);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var html = await response.Content.ReadAsStringAsync();
+        Assert.Contains("bf-card", html);
+        Assert.Contains("bf-page-title", html);
+    }
 }

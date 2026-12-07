@@ -4,7 +4,7 @@
     ViewData["Title"] = "Importer des dépenses habituelles";
 }
 
-<h1>Importer des dépenses habituelles</h1>
+<h1 class="bf-page-title mb-3">Importer des dépenses habituelles</h1>
 <p><a asp-page="Index">&larr; Retour aux dépenses habituelles</a></p>
 
 @if (Model.FileError is not null)
@@ -26,7 +26,8 @@ else if (Model.Errors.Count > 0)
 
 @if (Model.Preview.Count > 0)
 {
-    <table class="table">
+    <div class="bf-card mb-3"><div class="table-responsive">
+    <table class="table align-middle">
         <thead>
             <tr><th>Libellé</th><th>Catégorie</th><th class="text-end">Montant</th><th>Période</th><th>Début</th><th>Fin</th><th>Compte</th><th>Foyer</th></tr>
         </thead>
@@ -47,6 +48,7 @@ else if (Model.Errors.Count > 0)
         }
         </tbody>
     </table>
+    </div></div>
     <form method="post" asp-page-handler="Confirm" onsubmit="var b=this.querySelector('button[type=submit]'); if (b) { b.disabled = true; }">
         <input type="hidden" name="FileBase64" value="@Model.PreviewFile" />
         <button type="submit" class="btn btn-primary">Importer @Model.Preview.Count @if (Model.Preview.Count == 1) {<text>dépense</text>} else {<text>dépenses</text>}</button>
@@ -55,6 +57,7 @@ else if (Model.Errors.Count > 0)
 }
 else
 {
+    <div class="bf-card col-md-6">
     <p>Remplissez le modèle Excel, puis envoyez-le ici. Vous verrez un aperçu avant l'import.</p>
     <p><a asp-page="Import" asp-page-handler="Template">Télécharger le modèle</a></p>
     <form method="post" asp-page-handler="Check" enctype="multipart/form-data">
@@ -63,4 +66,5 @@ else
         </div>
         <button type="submit" class="btn btn-primary">Vérifier le fichier</button>
     </form>
+    </div>
 }

@@ -4,7 +4,7 @@
     ViewData["Title"] = "Dépenses exceptionnelles";
 }
 
-<h1>Dépenses exceptionnelles</h1>
+<h1 class="bf-page-title mb-3">Dépenses exceptionnelles</h1>
 
 <p class="d-flex align-items-center gap-3">
     <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
@@ -12,7 +12,8 @@
     <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Mois suivant &raquo;</a>
 </p>
 
-<form method="post" asp-page-handler="Add" asp-route-month="@Model.Month" class="row g-2 align-items-end mb-3">
+<div class="bf-card mb-4">
+<form method="post" asp-page-handler="Add" asp-route-month="@Model.Month" class="row g-2 align-items-end">
     <div class="col-md-4">
         <label asp-for="Label" class="form-label"></label>
         <input asp-for="Label" class="form-control" />
@@ -29,14 +30,16 @@
     <div class="col-auto"><button type="submit" class="btn btn-primary">Ajouter</button></div>
     <div asp-validation-summary="All" class="text-danger"></div>
 </form>
+</div>
 
 @if (Model.Items.Count == 0)
 {
-    <p class="text-muted">Aucune dépense exceptionnelle ce mois-ci.</p>
+    <div class="bf-card"><p class="bf-muted mb-0">Aucune dépense exceptionnelle ce mois-ci.</p></div>
 }
 else
 {
-    <table class="table">
+    <div class="bf-card"><div class="table-responsive">
+    <table class="table align-middle">
         <thead><tr><th>Libellé</th><th>Catégorie</th><th>Compte</th><th class="text-end">Montant</th><th></th></tr></thead>
         <tbody>
         @foreach (var e in Model.Items)
@@ -57,4 +60,5 @@ else
         </tbody>
         <tfoot><tr><th colspan="3">Total</th><th class="text-end">@Fr.Money(Model.Total)</th><th></th></tr></tfoot>
     </table>
+    </div></div>
 }
