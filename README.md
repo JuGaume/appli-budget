@@ -2,7 +2,7 @@
 
 Application web de budget pour un couple, en français.
 Suivi des comptes, des dépenses et des revenus du foyer.
-Construite avec .NET 10, Razor Pages, EF Core et SQLite.
+Construite avec .NET 10, Razor Pages, EF Core avec SQLite, htmx, Bootstrap et xUnit (bibliothèques servies en local, sans CDN).
 Usage local uniquement : pas de compte ni de mot de passe, deux profils (les prénoms du foyer).
 Structure : Core (domaine), Data (persistance), Web (interface), Tests.
 
