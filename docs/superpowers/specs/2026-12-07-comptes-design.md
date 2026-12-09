@@ -31,7 +31,7 @@ Le couple paie la plupart des dépenses du foyer depuis un **compte commun**, al
 Pour un mois M :
 - **Compte commun** : entrées = Σ (contribution effective + Extra) de A et B ; sorties = pour chaque catégorie, `Réel ?? (Prévu + Exceptionnel)` calculé sur les seules dépenses `Common`.
 - **Compte de A** (idem B) : entrées = revenus actifs de A + remboursement reçu ; sorties = contribution effective + Extra de A + dépenses habituelles et exceptionnelles `Account = A` (foyer ou non) + remboursement versé.
-- **Solde** d'un compte : à partir de son `AccountOpening` (ou 0 au premier mois contenant des données si aucun solde de départ n'est saisi [choix]), solde(M) = solde(M−1) + entrées(M) − sorties(M). Avant le mois de départ : non affiché.
+- **Solde** d'un compte : à partir de son `AccountOpening` (ou 0 au mois en cours si aucun solde de départ n'est saisi — révisé le 2026-12-09 à la demande de l'utilisateur : on ne reconstitue pas le passé), solde(M) = solde(M−1) + entrées(M) − sorties(M). Avant le mois de départ : non affiché.
 - **Équilibrage du mois** : `d = (effA − effB)/2 + (foyerA − foyerB)/2`, où `eff` = contribution effective **sans** Extra et `foyer` = Σ dépenses `IsHousehold` payées depuis le compte perso du membre ce mois. `d > 0` → B doit `d` à A ; `d < 0` → A doit `|d|` à B. Arrondi au centime. Le remboursement est supposé effectué dans le mois : il apparaît en entrée/sortie des comptes perso. [choix]
 
 ### Écrans
@@ -44,7 +44,7 @@ Pour un mois M :
 ### Précisions (issues de la relecture, toutes [choix])
 - **Totaux réels et vue foyer** : un total réel remplace seulement la part *compte commun* de sa catégorie ; les dépenses perso « du foyer » s'ajoutent par-dessus dans la vue foyer du tableau de bord.
 - **Mois futurs (prévisionnel, soldes)** : un mois sans ligne de contribution pour un membre reprend le dernier montant prévu d'un mois antérieur (même règle que le préremplissage actuel), `Extra = 0`. La colonne « Cumul » actuelle est conservée à côté des soldes de comptes.
-- **Chaîne des soldes** : par compte, depuis son solde de départ ; sans solde de départ, depuis le premier mois où ce compte a un mouvement (revenu, contribution, dépense), à partir de 0. Calcul à la volée du mois de départ jusqu'au mois affiché (ou jusqu'à la fin des 12 mois du prévisionnel). Saisir un nouveau solde de départ remplace l'ancien ; les mois antérieurs ne sont pas affichés.
+- **Chaîne des soldes** : par compte, depuis son solde de départ ; sans solde de départ, depuis le mois en cours (ou le premier mois suivant où ce compte a un mouvement), à partir de 0. Calcul à la volée du mois de départ jusqu'au mois affiché (ou jusqu'à la fin des 12 mois du prévisionnel). Saisir un nouveau solde de départ remplace l'ancien ; les mois antérieurs ne sont pas affichés.
 - **Remboursement sans contribution** : un membre sans ligne de contribution compte pour 0 (comme aujourd'hui). Le remboursement est passé dans les comptes perso dès qu'il est non nul. « Aucune contribution saisie » ne s'affiche que s'il n'y a ni contribution ni dépense perso du foyer ce mois-là.
 - **Dépense au compte commun** : `IsHousehold` est considéré vrai à la lecture quand `Account = Common`, quelle que soit la valeur stockée ; la case n'est pas affichée pour le compte commun.
 

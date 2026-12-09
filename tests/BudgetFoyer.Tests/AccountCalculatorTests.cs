@@ -4,8 +4,8 @@ namespace BudgetFoyer.Tests;
 
 public class AccountCalculatorTests
 {
-    private static readonly YearMonth Now = new(2026, 12);
     private static readonly YearMonth M = new(2026, 3);
+    private static readonly YearMonth Now = M;
 
     private static BudgetData D(
         RecurringExpense[]? r = null, Income[]? i = null, ExceptionalExpense[]? e = null,
@@ -108,7 +108,7 @@ public class AccountCalculatorTests
             i: [I(Member.A, 3000, new YearMonth(2026, 1))],
             o: [new AccountOpening { Account = Account.A, Month = new YearMonth(2026, 6), Balance = 500 }]);
 
-        Assert.Equal(new YearMonth(2026, 6), AccountCalculator.StartOf(data, Account.A));
+        Assert.Equal(new YearMonth(2026, 6), AccountCalculator.StartOf(data, Account.A, Now));
         Assert.Null(AccountCalculator.ForMonth(data, Account.A, new YearMonth(2026, 5), Now));
         var june = AccountCalculator.ForMonth(data, Account.A, new YearMonth(2026, 6), Now)!;
         Assert.Equal(500m, june.Opening);
@@ -131,13 +131,13 @@ public class AccountCalculatorTests
     {
         var data = D(i: [I(Member.A, 3000, new YearMonth(2026, 3))]);
 
-        Assert.Equal(new YearMonth(2026, 3), AccountCalculator.StartOf(data, Account.A));
+        Assert.Equal(new YearMonth(2026, 3), AccountCalculator.StartOf(data, Account.A, Now));
         Assert.Null(AccountCalculator.ForMonth(data, Account.A, new YearMonth(2026, 2), Now));
         var m = AccountCalculator.ForMonth(data, Account.A, new YearMonth(2026, 3), Now)!;
         Assert.Equal(0m, m.Opening);
         Assert.Equal(3000m, m.Closing);
-        Assert.Null(AccountCalculator.StartOf(data, Account.B));
-        Assert.Null(AccountCalculator.StartOf(data, Account.Common));
+        Assert.Null(AccountCalculator.StartOf(data, Account.B, Now));
+        Assert.Null(AccountCalculator.StartOf(data, Account.Common, Now));
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public class AccountCalculatorTests
 
         foreach (var acc in new[] { Account.Common, Account.A, Account.B })
         {
-            Assert.Null(AccountCalculator.StartOf(data, acc));
+            Assert.Null(AccountCalculator.StartOf(data, acc, Now));
             Assert.Null(AccountCalculator.ForMonth(data, acc, Now, Now));
         }
     }
@@ -171,8 +171,34 @@ public class AccountCalculatorTests
             a: [new CategoryActual { Month = new YearMonth(2026, 3), CategoryId = 1, Amount = 50 }],
             c: [C(Member.A, 100, new YearMonth(2026, 5))]);
 
-        Assert.Equal(new YearMonth(2026, 3), AccountCalculator.StartOf(data, Account.Common));
-        Assert.Equal(new YearMonth(2026, 5), AccountCalculator.StartOf(data, Account.A));
-        Assert.Equal(new YearMonth(2026, 2), AccountCalculator.StartOf(data, Account.B));
+        var early = new YearMonth(2026, 1);
+        Assert.Equal(new YearMonth(2026, 3), AccountCalculator.StartOf(data, Account.Common, early));
+        Assert.Equal(new YearMonth(2026, 5), AccountCalculator.StartOf(data, Account.A, early));
+        Assert.Equal(new YearMonth(2026, 2), AccountCalculator.StartOf(data, Account.B, early));
+    }
+
+    [Fact]
+    public void NoOpening_PastMovementsStartAtCurrentMonthFromZero()
+    {
+        var data = D(
+            r: [new RecurringExpense { Label = "Loyer", CategoryId = 1, Amount = 800, Start = new YearMonth(2020, 7) }],
+            c: [C(Member.A, 1000, new YearMonth(2020, 7)), C(Member.A, 1000, new YearMonth(2026, 12))]);
+        var current = new YearMonth(2026, 12);
+
+        Assert.Equal(current, AccountCalculator.StartOf(data, Account.Common, current));
+        Assert.Null(AccountCalculator.ForMonth(data, Account.Common, current.AddMonths(-1), current));
+        var m = AccountCalculator.ForMonth(data, Account.Common, current, current)!;
+        Assert.Equal(0m, m.Opening);
+        Assert.Equal(1000m - 800m, m.Closing);
+    }
+
+    [Fact]
+    public void Opening_InPastStillStartsAtItsMonth()
+    {
+        var data = D(
+            c: [C(Member.A, 1000, new YearMonth(2020, 7))],
+            o: [new AccountOpening { Account = Account.Common, Month = new YearMonth(2026, 1), Balance = 100 }]);
+
+        Assert.Equal(new YearMonth(2026, 1), AccountCalculator.StartOf(data, Account.Common, new YearMonth(2026, 12)));
     }
 }

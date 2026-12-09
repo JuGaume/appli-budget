@@ -8,7 +8,7 @@ namespace BudgetFoyer.Tests;
 
 public class AccountPagesTests
 {
-    private static readonly YearMonth M = new(2026, 3);
+    private static readonly YearMonth M = new(DateTime.Today.Year, DateTime.Today.Month);
 
     private static async Task SeedAsync(TestWebFactory f, Func<BudgetRepository, Task> seed)
     {
@@ -32,7 +32,7 @@ public class AccountPagesTests
             await r.AddAsync(new Contribution { Member = Member.B, Month = M, Planned = 800 });
         });
 
-        var html = await GetAsync(c, "/Comptes?account=Common&month=2026-03");
+        var html = await GetAsync(c, "/Comptes?account=Common&month=" + M);
 
         Assert.Contains("Compte commun</h1>", html);
         Assert.Contains("Contribution de Alice", html);
@@ -54,12 +54,12 @@ public class AccountPagesTests
             await r.AddAsync(new ExceptionalExpense { Month = M, Label = "Courses", CategoryId = 1, Amount = 100, Account = Account.A, IsHousehold = true });
         });
 
-        var a = await GetAsync(c, "/Comptes?account=A&month=2026-03");
+        var a = await GetAsync(c, "/Comptes?account=A&month=" + M);
         Assert.Contains("Compte de Alice</h1>", a);
         Assert.Contains("Remboursement reçu de Bob", a);
         Assert.Contains("Courses", a);
 
-        var b = await GetAsync(c, "/Comptes?account=B&month=2026-03");
+        var b = await GetAsync(c, "/Comptes?account=B&month=" + M);
         Assert.Contains("Remboursement versé à Alice", b);
     }
 
@@ -68,7 +68,7 @@ public class AccountPagesTests
     {
         using var f = new TestWebFactory();
         var c = await f.CreateClientWithProfilesAsync();
-        var html = await GetAsync(c, "/Comptes?account=A&month=2026-03");
+        var html = await GetAsync(c, "/Comptes?account=A&month=" + M);
         Assert.Contains("Pas encore de solde pour ce mois. Saisissez un solde de départ ci-dessous.", html);
     }
 
@@ -78,7 +78,7 @@ public class AccountPagesTests
         using var f = new TestWebFactory();
         var c = await f.CreateClientWithProfilesAsync();
         var r = await TestWebFactory.PostFormAsync(c, "/Comptes?account=A&handler=Opening",
-            new() { ["OpeningMonth"] = "2026-03", ["OpeningAmount"] = "-250,50" }, "/Comptes?account=A");
+            new() { ["OpeningMonth"] = M.ToString(), ["OpeningAmount"] = "-250,50" }, "/Comptes?account=A");
         Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
 
         using var scope = f.Services.CreateScope();
@@ -96,7 +96,7 @@ public class AccountPagesTests
         using var f = new TestWebFactory();
         var c = await f.CreateClientWithProfilesAsync();
         var r = await TestWebFactory.PostFormAsync(c, "/Comptes?account=A&handler=Opening",
-            new() { ["OpeningMonth"] = "2026-03", ["OpeningAmount"] = "abc" }, "/Comptes?account=A");
+            new() { ["OpeningMonth"] = M.ToString(), ["OpeningAmount"] = "abc" }, "/Comptes?account=A");
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Contains("Le montant n'est pas valide.", WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()));
 
@@ -129,15 +129,15 @@ public class AccountPagesTests
     {
         using var f = new TestWebFactory();
         var c = await f.CreateClientWithProfilesAsync();
-        await SeedAsync(f, r => r.AddAsync(new Contribution { Member = Member.A, Month = new YearMonth(2026, 11), Planned = 1000 }));
+        await SeedAsync(f, r => r.AddAsync(new Contribution { Member = Member.A, Month = M, Planned = 1000 }));
 
-        var html = await GetAsync(c, "/Comptes?account=Common&month=2026-11");
-        Assert.Contains("Solde calculé à partir de 0 depuis novembre 2026 — saisissez un solde de départ pour un solde exact.", html);
+        var html = await GetAsync(c, "/Comptes?account=Common&month=" + M);
+        Assert.Contains("Solde calculé à partir de 0 depuis " + new DateTime(M.Year, M.Month, 1).ToString("MMMM yyyy", Fr.Culture) + " — saisissez un solde de départ pour un solde exact.", html);
 
         var r = await TestWebFactory.PostFormAsync(c, "/Comptes?account=Common&handler=Opening",
-            new() { ["OpeningMonth"] = "2026-11", ["OpeningAmount"] = "10" }, "/Comptes?account=Common");
+            new() { ["OpeningMonth"] = M.ToString(), ["OpeningAmount"] = "10" }, "/Comptes?account=Common");
         Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
-        html = await GetAsync(c, "/Comptes?account=Common&month=2026-11");
+        html = await GetAsync(c, "/Comptes?account=Common&month=" + M);
         Assert.DoesNotContain("Solde calculé à partir de 0", html);
     }
 
@@ -146,7 +146,7 @@ public class AccountPagesTests
     {
         using var f = new TestWebFactory();
         var c = await f.CreateClientWithProfilesAsync();
-        var html = await GetAsync(c, "/Comptes?account=A&month=2026-11");
+        var html = await GetAsync(c, "/Comptes?account=A&month=" + M);
         Assert.DoesNotContain("Solde calculé à partir de 0", html);
     }
 }

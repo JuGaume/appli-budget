@@ -9,6 +9,8 @@ namespace BudgetFoyer.Tests;
 
 public class DashboardTests
 {
+    private static YearMonth Today => new(DateTime.Today.Year, DateTime.Today.Month);
+
     private static string Normalize(string html) =>
         Regex.Replace(WebUtility.HtmlDecode(html).Replace(' ', ' ').Replace(' ', ' '), @"\s+", " ");
 
@@ -167,9 +169,9 @@ public class DashboardTests
         using (var scope = f.Services.CreateScope())
         {
             var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
-            await repo.AddAsync(new Contribution { Member = Member.A, Month = new YearMonth(2026, 11), Planned = 1000m });
+            await repo.AddAsync(new Contribution { Member = Member.A, Month = Today, Planned = 1000m });
         }
-        var text = Plain(await GetAsync(c, "/?month=2026-11"));
+        var text = Plain(await GetAsync(c, "/?month=" + Today));
         Assert.Contains("Compte commun " + Normalize(Fr.Money(1000m)) + " *", text);
         Assert.Contains("* Sans solde de départ : calculé à partir de 0.", text);
     }
@@ -240,14 +242,14 @@ public class DashboardTests
     {
         using var f = new TestWebFactory();
         var c = await f.CreateClientWithProfilesAsync();
-        var m = new YearMonth(2026, 11);
+        var m = new YearMonth(DateTime.Today.Year, DateTime.Today.Month);
         await SeedAsync(f, async repo =>
         {
             await repo.AddAsync(new Contribution { Member = Member.A, Month = m, Planned = 1000m });
             await repo.AddAsync(new Contribution { Member = Member.B, Month = m, Planned = 1000m });
             await repo.AddAsync(new Income { Member = Member.A, Label = "Salaire", MonthlyAmount = 3000m, Start = m });
         });
-        var text = await GetAsync(c, "/?month=2026-11");
+        var text = await GetAsync(c, "/?month=" + m);
         var raw = Section(Section(text, "Soldes de fin de mois", "Aucune contribution"), "Compte de Alice", "Compte de Bob");
         var card = Plain(raw);
         Assert.Contains(Normalize("+ " + Fr.Money(2000m) + " ce mois"), card);

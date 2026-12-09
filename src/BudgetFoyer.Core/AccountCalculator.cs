@@ -10,10 +10,11 @@ public record AccountMonth(Account Account, YearMonth Month, decimal Opening,
 public static class AccountCalculator
 {
     /// <summary>
-    /// First month of an account's balance chain: its opening month if any; otherwise the earliest month
-    /// with a movement on the account; null when neither exists.
+    /// First month of an account's balance chain: its opening month if any; otherwise the current month,
+    /// or the first later month with a movement on the account; null when the account has no movement.
+    /// Without an opening balance, past months are not reconstructed: the balance starts at 0 today.
     /// </summary>
-    public static YearMonth? StartOf(BudgetData data, Account account)
+    public static YearMonth? StartOf(BudgetData data, Account account, YearMonth current)
     {
         var opening = OpeningOf(data, account);
         if (opening is not null) return opening.Month;
@@ -36,7 +37,9 @@ public static class AccountCalculator
         }
 
         var list = months.ToList();
-        return list.Count == 0 ? null : list.Min();
+        if (list.Count == 0) return null;
+        var earliest = list.Min();
+        return earliest < current ? current : earliest;
     }
 
     /// <summary>True when the account has an explicit opening balance.</summary>
@@ -45,7 +48,7 @@ public static class AccountCalculator
     /// <summary>Lines and balances of an account for a month; null before the account's start month.</summary>
     public static AccountMonth? ForMonth(BudgetData data, Account account, YearMonth month, YearMonth current)
     {
-        var start = StartOf(data, account);
+        var start = StartOf(data, account, current);
         if (start is null || month < start.Value) return null;
 
         var balance = OpeningOf(data, account)?.Balance ?? 0m;

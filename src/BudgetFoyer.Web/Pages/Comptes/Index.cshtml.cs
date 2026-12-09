@@ -80,7 +80,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
     }
 
     private void SetNote(BudgetData data) =>
-        NoOpeningSince = AccountCalculator.HasOpening(data, Account) ? null : AccountCalculator.StartOf(data, Account);
+        NoOpeningSince = AccountCalculator.HasOpening(data, Account) ? null : AccountCalculator.StartOf(data, Account, CurrentMonth.Resolve(null));
 
     public string NoOpeningNote => NoOpeningSince is { } m
         ? $"Solde calculé à partir de 0 depuis {new DateTime(m.Year, m.Month, 1).ToString("MMMM yyyy", Fr.Culture)} — saisissez un solde de départ pour un solde exact."
