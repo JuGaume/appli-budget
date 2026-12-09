@@ -20,6 +20,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public YearMonth Month { get; private set; }
     public string NameA { get; private set; } = "A";
     public string NameB { get; private set; } = "B";
+    public CommonCoverage Coverage { get; private set; } = null!;
 
     public async Task OnGetAsync()
     {
@@ -108,5 +109,25 @@ public class IndexModel(BudgetRepository repo) : PageModel
     {
         Month = CurrentMonth.Resolve(MonthText);
         (NameA, NameB) = await MemberNames.LoadAsync(repo);
+        Coverage = CommonCoverage.For(await repo.LoadAsync(), Month, CurrentMonth.Resolve(null));
+    }
+}
+
+/// <summary>
+/// How the month's contributions (effective amounts plus extras, as saved) compare with the common account's
+/// expenses, and the equal amount each member would pay to cover them (rounded up to the cent).
+/// </summary>
+public record CommonCoverage(decimal CommonExpenses, decimal Contributions, decimal NeededEach)
+{
+    public decimal Gap => CommonExpenses - Contributions;
+
+    public static CommonCoverage For(BudgetData data, YearMonth month, YearMonth current)
+    {
+        var common = BudgetCalculator.ForMonth(data, month).CommonExpenses;
+        var contributions = new[] { Member.A, Member.B }
+            .Select(m => ContributionResolver.Resolve(data.Contributions, m, month, current))
+            .Sum(r => r.Effective + r.Extra);
+        var each = Math.Ceiling(Math.Max(common, 0m) * 100m / 2m) / 100m;
+        return new CommonCoverage(common, contributions, each);
     }
 }

@@ -1,0 +1,151 @@
+using System.Net;
+using System.Text.RegularExpressions;
+using BudgetFoyer.Core;
+using BudgetFoyer.Data;
+using BudgetFoyer.Web;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace BudgetFoyer.Tests;
+
+public class TotalsTests
+{
+    private static readonly YearMonth Now = new(DateTime.Today.Year, DateTime.Today.Month);
+
+    private static async Task SeedAsync(TestWebFactory f, Func<BudgetRepository, Task> seed)
+    {
+        using var scope = f.Services.CreateScope();
+        await seed(scope.ServiceProvider.GetRequiredService<BudgetRepository>());
+    }
+
+    private static async Task<int> CategoryAsync(TestWebFactory f)
+    {
+        using var scope = f.Services.CreateScope();
+        return (await scope.ServiceProvider.GetRequiredService<BudgetRepository>().GetCategoriesAsync())[0].Id;
+    }
+
+    // Visible text of the <tfoot>, tags stripped, whitespace and non-breaking spaces normalised.
+    private static string Foot(string html)
+    {
+        var m = Regex.Match(html, "<tfoot>(.*?)</tfoot>", RegexOptions.Singleline);
+        Assert.True(m.Success, "no <tfoot>");
+        return Plain(m.Groups[1].Value);
+    }
+
+    private static string Plain(string html) =>
+        Regex.Replace(Regex.Replace(WebUtility.HtmlDecode(html), "<[^>]+>", " "), @"[\s  ]+", " ").Trim();
+
+    private static string N(decimal amount) => Plain(Fr.Money(amount));
+
+    private static async Task<string> GetAsync(HttpClient c, string url) => await (await c.GetAsync(url)).Content.ReadAsStringAsync();
+
+    [Fact]
+    public async Task Recurring_FooterTotalsCurrentItemsAndSplitsByAccount()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var cat = await CategoryAsync(f);
+        await SeedAsync(f, async r =>
+        {
+            await r.AddAsync(new RecurringExpense { Label = "Loyer", CategoryId = cat, Amount = 1000, Start = Now });
+            await r.AddAsync(new RecurringExpense { Label = "Sport", CategoryId = cat, Amount = 120, PeriodMonths = 12, Start = Now, Account = Account.A });
+            await r.AddAsync(new RecurringExpense { Label = "Ancien", CategoryId = cat, Amount = 999, Start = Now.AddMonths(-24), End = Now.AddMonths(-12) });
+        });
+
+        var foot = Foot(await GetAsync(c, "/Recurring"));
+
+        Assert.Contains("Total mensuel " + N(1010m), foot);
+        Assert.Contains("dont compte commun " + N(1000m), foot);
+        Assert.Contains("dont compte de Alice " + N(10m), foot);
+        Assert.DoesNotContain("Bob", foot);
+    }
+
+    [Fact]
+    public async Task Incomes_FooterTotalsCurrentIncomes()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        await SeedAsync(f, async r =>
+        {
+            await r.AddAsync(new Income { Member = Member.A, Label = "Salaire", MonthlyAmount = 2500, Start = Now });
+            await r.AddAsync(new Income { Member = Member.B, Label = "Salaire", MonthlyAmount = 2078, Start = Now });
+            await r.AddAsync(new Income { Member = Member.B, Label = "Prime finie", MonthlyAmount = 300, Start = Now.AddMonths(-6), End = Now.AddMonths(-1) });
+        });
+
+        var foot = Foot(await GetAsync(c, "/Incomes"));
+
+        Assert.Contains("Total mensuel " + N(4578m), foot);
+    }
+
+    [Fact]
+    public async Task Actuals_FooterTotalsPlannedAndEnteredReal()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var cat = await CategoryAsync(f);
+        await SeedAsync(f, async r =>
+        {
+            await r.AddAsync(new RecurringExpense { Label = "Loyer", CategoryId = cat, Amount = 800, Start = Now });
+            await r.AddAsync(new CategoryActual { CategoryId = cat, Month = Now, Amount = 750 });
+        });
+
+        var foot = Foot(await GetAsync(c, "/Actuals?month=" + Now));
+
+        Assert.Contains("Total " + N(800m) + " " + N(750m), foot);
+    }
+
+    [Fact]
+    public async Task Forecast_FooterSumsIncomeExpensesAndNetOverTwelveMonths()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var cat = await CategoryAsync(f);
+        await SeedAsync(f, async r =>
+        {
+            await r.AddAsync(new Income { Member = Member.A, Label = "Salaire", MonthlyAmount = 2000, Start = Now });
+            await r.AddAsync(new RecurringExpense { Label = "Loyer", CategoryId = cat, Amount = 500, Start = Now });
+        });
+
+        var foot = Foot(await GetAsync(c, "/Forecast?from=" + Now));
+
+        Assert.Contains("Total sur 12 mois " + N(24000m) + " " + N(6000m) + " " + N(18000m), foot);
+    }
+
+    [Fact]
+    public async Task Contributions_ShowsAmountEachToCoverCommonExpenses_AndShortfall()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var cat = await CategoryAsync(f);
+        await SeedAsync(f, async r =>
+        {
+            await r.AddAsync(new RecurringExpense { Label = "Loyer", CategoryId = cat, Amount = 1001, Start = Now });
+            await r.AddAsync(new Contribution { Member = Member.A, Month = Now, Planned = 300 });
+            await r.AddAsync(new Contribution { Member = Member.B, Month = Now, Planned = 300 });
+        });
+
+        var text = Plain(await GetAsync(c, "/Contributions?month=" + Now));
+
+        Assert.Contains("Dépenses du compte commun " + N(1001m), text);
+        Assert.Contains("Contributions " + N(600m), text);
+        Assert.Contains("Pour les couvrir : " + N(500.50m) + " chacun", text);
+        Assert.Contains("Il manque " + N(401m) + " par mois", text);
+    }
+
+    [Fact]
+    public async Task Contributions_WhenCovered_SaysSo()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var cat = await CategoryAsync(f);
+        await SeedAsync(f, async r =>
+        {
+            await r.AddAsync(new RecurringExpense { Label = "Loyer", CategoryId = cat, Amount = 1000, Start = Now });
+            await r.AddAsync(new Contribution { Member = Member.A, Month = Now, Planned = 600 });
+            await r.AddAsync(new Contribution { Member = Member.B, Month = Now, Planned = 500 });
+        });
+
+        var text = Plain(await GetAsync(c, "/Contributions?month=" + Now));
+
+        Assert.Contains("Les contributions couvrent les dépenses du compte commun (+ " + N(100m) + ")", text);
+    }
+}

@@ -36,6 +36,13 @@ else
             </tr>
         }
         </tbody>
+        <tfoot>
+            <tr>
+                <th colspan="2">Total mensuel</th>
+                <th class="text-end">@Fr.Money(Model.MonthlyTotal)</th>
+                <td colspan="3" class="bf-muted small">Revenus en cours en @Model.Current</td>
+            </tr>
+        </tfoot>
     </table>
     </div></div>
 }

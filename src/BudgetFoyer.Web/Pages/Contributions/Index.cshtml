@@ -16,6 +16,33 @@
 </form>
 </div>
 
+@{
+    var cov = Model.Coverage;
+    var monthLabel = new DateTime(Model.Month.Year, Model.Month.Month, 1).ToString("MMMM yyyy", Fr.Culture);
+}
+<div class="bf-card mb-4 col-lg-6">
+    <h2 class="bf-card-title">Compte commun — @monthLabel</h2>
+    @if (cov.CommonExpenses <= 0m)
+    {
+        <p class="bf-muted mb-0">Aucune dépense sur le compte commun ce mois-ci.</p>
+    }
+    else
+    {
+        <div class="d-flex justify-content-between py-1"><span>Dépenses du compte commun</span><strong>@Fr.Money(cov.CommonExpenses)</strong></div>
+        <div class="d-flex justify-content-between py-1"><span>Contributions</span><strong>@Fr.Money(cov.Contributions)</strong></div>
+        <p class="mt-2 mb-1">Pour les couvrir : <strong>@Fr.Money(cov.NeededEach)</strong> chacun.</p>
+        @if (cov.Gap > 0m)
+        {
+            <p class="bf-down mb-0">Il manque @Fr.Money(cov.Gap) par mois.</p>
+        }
+        else
+        {
+            <p class="bf-up mb-0">Les contributions couvrent les dépenses du compte commun (+ @Fr.Money(-cov.Gap)).</p>
+        }
+    }
+    <p class="bf-muted small mt-2 mb-0">Calculé sur les montants enregistrés (réel s'il est saisi, sinon prévu, plus les versements exceptionnels).</p>
+</div>
+
 <div class="bf-card">
 <form method="post" asp-route-month="@Model.Month">
     <div asp-validation-summary="All" class="text-danger"></div>

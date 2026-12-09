@@ -19,6 +19,9 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public YearMonth Month { get; private set; }
     public IReadOnlyList<Category> Categories { get; private set; } = [];
     public IReadOnlyDictionary<int, decimal> Planned { get; private set; } = new Dictionary<int, decimal>();
+    public decimal PlannedTotal => Planned.Values.Sum();
+    /// <summary>Sum of the saved real amounts of the month; null when none is entered.</summary>
+    public decimal? RealTotal { get; private set; }
 
     public async Task OnGetAsync()
     {
@@ -73,6 +76,8 @@ public class IndexModel(BudgetRepository repo) : PageModel
         Categories = (await repo.GetCategoriesAsync()).OrderBy(c => c.Id).ToList();
         var data = await repo.LoadAsync();
         Planned = BudgetCalculator.ForMonth(data, Month).Lines.ToDictionary(l => l.CategoryId, l => l.Planned);
+        var real = data.Actuals.Where(a => a.Month == Month).ToList();
+        RealTotal = real.Count == 0 ? null : real.Sum(a => a.Amount);
         return data;
     }
 }

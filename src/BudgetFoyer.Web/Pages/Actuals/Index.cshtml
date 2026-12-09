@@ -28,6 +28,13 @@
             </tr>
         }
         </tbody>
+        <tfoot>
+            <tr>
+                <th>Total</th>
+                <th class="text-end">@Fr.Money(Model.PlannedTotal)</th>
+                <th>@(Model.RealTotal is { } rt ? Fr.Money(rt) : "—")</th>
+            </tr>
+        </tfoot>
     </table>
     <p class="bf-muted">Un montant vide supprime le réel de la catégorie (le budget prévu est alors utilisé).</p>
     <button type="submit" class="btn btn-primary">Enregistrer</button>

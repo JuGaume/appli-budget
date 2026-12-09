@@ -46,6 +46,15 @@
             </tr>
         }
         </tbody>
+        <tfoot>
+            <tr>
+                <th>Total sur 12 mois</th>
+                <th class="text-end">@Fr.Money(Model.Rows.Sum(r => r.Income))</th>
+                <th class="text-end">@Fr.Money(Model.Rows.Sum(r => r.Expenses))</th>
+                <th class="text-end">@Fr.Money(Model.Rows.Sum(r => r.Net))</th>
+                <th colspan="4"></th>
+            </tr>
+        </tfoot>
     </table>
 </div></div>
 @if (Model.AnyNoOpening)
