@@ -9,22 +9,37 @@
 {
     <div class="alert alert-success">@imported @if (imported == 1) {<text>dépense importée.</text>} else {<text>dépenses importées.</text>}</div>
 }
+@{
+    var personal = Model.Tab != BudgetFoyer.Core.Account.Common;
+    var tabRoute = Model.Tab.ToString();
+}
 <p>
-    <a asp-page="Edit" class="btn btn-primary">Ajouter une dépense</a>
+    <a asp-page="Edit" asp-route-account="@tabRoute" class="btn btn-primary">Ajouter une dépense</a>
     <a asp-page="Import" asp-page-handler="Template" class="btn btn-outline-secondary">Télécharger le modèle Excel</a>
     <a asp-page="Import" class="btn btn-outline-secondary">Importer depuis Excel</a>
 </p>
 
+<ul class="nav nav-tabs bf-tabs mb-0">
+@foreach (var t in Model.Tabs)
+{
+    var active = t.Account == Model.Tab;
+    <li class="nav-item">
+        <a class="nav-link@(active ? " active" : "")" aria-current="@(active ? "page" : null)"
+           asp-page="Index" asp-route-account="@t.Account">@t.Title <span class="bf-muted small">· @t.Count · @Fr.Money(t.MonthlyTotal)/mois</span></a>
+    </li>
+}
+</ul>
+
 @if (Model.Items.Count == 0)
 {
-    <div class="bf-card"><p class="bf-muted mb-0">Aucune dépense habituelle.</p></div>
+    <div class="bf-card bf-tab-panel"><p class="bf-muted mb-0">Aucune dépense habituelle sur ce compte.</p></div>
 }
 else
 {
-    <div class="bf-card"><div class="table-responsive">
+    <div class="bf-card bf-tab-panel"><div class="table-responsive">
     <table class="table align-middle bf-sortable">
         <thead>
-            <tr><th>Libellé</th><th>Catégorie</th><th>Compte</th><th class="text-end">Montant</th><th>Période</th><th class="text-end">Équivalent mensuel</th><th>Début</th><th>Fin</th><th></th></tr>
+            <tr><th>Libellé</th><th>Catégorie</th>@if (personal) {<th>Dépense du foyer</th>}<th class="text-end">Montant</th><th>Période</th><th class="text-end">Équivalent mensuel</th><th>Début</th><th>Fin</th><th></th></tr>
         </thead>
         <tbody>
         @foreach (var r in Model.Items)
@@ -32,15 +47,18 @@ else
             <tr>
                 <td>@r.Label</td>
                 <td>@(Model.CategoryNames.GetValueOrDefault(r.CategoryId, "?"))</td>
-                <td>@AccountNames.Label(r.Account, Model.NameA, Model.NameB)@(r.IsHousehold ? " (foyer)" : "")</td>
+                @if (personal)
+                {
+                    <td>@(r.IsHousehold ? "Oui" : "Non")</td>
+                }
                 <td class="text-end">@Fr.Money(r.Amount)</td>
                 <td data-sort="@r.PeriodMonths">@Fr.PeriodLabel(r.PeriodMonths)</td>
                 <td class="text-end">@Fr.Money(r.MonthlyEquivalent)</td>
-                <td>@r.Start</td>
-                <td>@(r.End?.ToString() ?? "")</td>
+                <td class="text-nowrap">@r.Start</td>
+                <td class="text-nowrap">@(r.End?.ToString() ?? "")</td>
                 <td class="text-nowrap">
                     <a asp-page="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary">Modifier</a>
-                    <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id" class="d-inline" onsubmit="return confirm('Supprimer cette dépense ?');">
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id" asp-route-account="@tabRoute" class="d-inline" onsubmit="return confirm('Supprimer cette dépense ?');">
                         <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
                     </form>
                 </td>
@@ -49,21 +67,10 @@ else
         </tbody>
         <tfoot>
             <tr>
-                <th colspan="5">Total mensuel</th>
+                <th colspan="@(personal ? 5 : 4)">Total mensuel</th>
                 <th class="text-end">@Fr.Money(Model.MonthlyTotal)</th>
                 <td colspan="3" class="bf-muted small">Dépenses en cours en @Model.Current</td>
             </tr>
-            @if (Model.MonthlyByAccount.Count > 1)
-            {
-                foreach (var (account, amount) in Model.MonthlyByAccount)
-                {
-                    <tr class="bf-muted">
-                        <td colspan="5">dont @(account == BudgetFoyer.Core.Account.Common ? "compte commun" : "compte de " + AccountNames.Label(account, Model.NameA, Model.NameB))</td>
-                        <td class="text-end">@Fr.Money(amount)</td>
-                        <td colspan="3"></td>
-                    </tr>
-                }
-            }
         </tfoot>
     </table>
     </div></div>

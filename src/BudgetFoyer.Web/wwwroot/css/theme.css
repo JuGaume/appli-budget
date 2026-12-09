@@ -105,3 +105,10 @@ body {
 .bf-sort::after { content: " \2195"; color: var(--bf-muted); font-size: .8em; }
 th[aria-sort="ascending"] .bf-sort::after { content: " \25B2"; color: var(--bf-accent); }
 th[aria-sort="descending"] .bf-sort::after { content: " \25BC"; color: var(--bf-accent); }
+
+/* Tabs sitting on top of a card */
+.bf-tabs { border-bottom-color: var(--bf-border); }
+.bf-tabs .nav-link { color: var(--bf-text); }
+.bf-tabs .nav-link.active { background: var(--bf-surface); border-color: var(--bf-border) var(--bf-border) var(--bf-surface); font-weight: 600; }
+.bf-tab-panel { border-top-left-radius: 0; border-top: 0; }
+.bf-sortable th { white-space: nowrap; }

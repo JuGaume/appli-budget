@@ -40,6 +40,6 @@
         <input asp-for="End" type="month" class="form-control" />
     </div>
     <button type="submit" class="btn btn-primary">Enregistrer</button>
-    <a asp-page="Index" class="btn btn-outline-secondary">Annuler</a>
+    <a asp-page="Index" asp-route-account="@Model.Account" class="btn btn-outline-secondary">Annuler</a>
 </form>
 </div>

@@ -24,12 +24,13 @@ public class EditModel(BudgetRepository repo) : PageModel
     public string NameB { get; private set; } = "B";
     public IReadOnlyList<Category> Categories { get; private set; } = [];
 
-    public async Task<IActionResult> OnGetAsync()
+    public async Task<IActionResult> OnGetAsync(string? account = null)
     {
         Categories = await repo.GetCategoriesAsync();
         (NameA, NameB) = await MemberNames.LoadAsync(repo);
         if (Id is null)
         {
+            if (AccountNames.TryParse(account, out var tab)) Account = tab.ToString();
             Start = new YearMonth(DateTime.Today.Year, DateTime.Today.Month).ToString();
             CategoryId = Categories.FirstOrDefault()?.Id ?? 0;
             return Page();
@@ -86,6 +87,6 @@ public class EditModel(BudgetRepository repo) : PageModel
             await repo.UpdateAsync(entity);
         }
         else await repo.AddAsync(entity);
-        return RedirectToPage("Index");
+        return RedirectToPage("Index", new { account = account.ToString() });
     }
 }

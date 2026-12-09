@@ -39,7 +39,7 @@ public class TotalsTests
     private static async Task<string> GetAsync(HttpClient c, string url) => await (await c.GetAsync(url)).Content.ReadAsStringAsync();
 
     [Fact]
-    public async Task Recurring_FooterTotalsCurrentItemsAndSplitsByAccount()
+    public async Task Recurring_FooterTotalsCurrentItemsOfTheTab()
     {
         using var f = new TestWebFactory();
         var c = await f.CreateClientWithProfilesAsync();
@@ -51,12 +51,9 @@ public class TotalsTests
             await r.AddAsync(new RecurringExpense { Label = "Ancien", CategoryId = cat, Amount = 999, Start = Now.AddMonths(-24), End = Now.AddMonths(-12) });
         });
 
-        var foot = Foot(await GetAsync(c, "/Recurring"));
-
-        Assert.Contains("Total mensuel " + N(1010m), foot);
-        Assert.Contains("dont compte commun " + N(1000m), foot);
-        Assert.Contains("dont compte de Alice " + N(10m), foot);
-        Assert.DoesNotContain("Bob", foot);
+        Assert.Contains("Total mensuel " + N(1000m), Foot(await GetAsync(c, "/Recurring")));
+        Assert.Contains("Total mensuel " + N(10m), Foot(await GetAsync(c, "/Recurring?account=A")));
+        Assert.Contains(N(10m) + "/mois", Plain(await GetAsync(c, "/Recurring")));
     }
 
     [Fact]

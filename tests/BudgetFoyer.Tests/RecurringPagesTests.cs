@@ -223,9 +223,56 @@ public class RecurringPagesTests
         var saved = Assert.Single((await LoadAsync(f)).Recurring);
         Assert.Equal(Account.A, saved.Account);
         Assert.True(saved.IsHousehold);
-        var html = await (await c.GetAsync("/Recurring")).Content.ReadAsStringAsync();
-        Assert.Contains("Alice", html);
-        Assert.Contains("(foyer)", html);
+        Assert.Contains("account=A", r.Headers.Location!.ToString());
+        var tabA = WebUtility.HtmlDecode(await (await c.GetAsync("/Recurring?account=A")).Content.ReadAsStringAsync());
+        Assert.Contains("Cantine", tabA);
+        Assert.Contains("<th>Dépense du foyer</th>", tabA);
+        Assert.Contains("<td>Oui</td>", tabA);
+        var common = await (await c.GetAsync("/Recurring")).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("Cantine", common);
+    }
+
+    [Fact]
+    public async Task Recurring_TabsListEachAccountSeparately()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", Recurring("Loyer", "1000"));
+        var perso = Recurring("Fortuneo PEA", "50"); perso["Account"] = "B";
+        await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", perso);
+
+        var common = WebUtility.HtmlDecode(await (await c.GetAsync("/Recurring")).Content.ReadAsStringAsync());
+        Assert.Contains("Loyer", common);
+        Assert.DoesNotContain("Fortuneo PEA", common);
+        Assert.DoesNotContain("Dépense du foyer", common);
+        Assert.Matches("class=\"nav-link active\" aria-current=\"page\"[^>]*>Commun", common);
+        Assert.Contains("href=\"/Recurring?account=A\"", common);
+        Assert.Contains("href=\"/Recurring?account=B\"", common);
+
+        var bob = WebUtility.HtmlDecode(await (await c.GetAsync("/Recurring?account=b")).Content.ReadAsStringAsync());
+        Assert.Contains("Fortuneo PEA", bob);
+        Assert.DoesNotContain("Loyer", bob);
+        Assert.Matches("class=\"nav-link active\" aria-current=\"page\"[^>]*>Bob", bob);
+        Assert.Contains("href=\"/Recurring/Edit?account=B\"", bob);
+    }
+
+    [Fact]
+    public async Task Recurring_NewFromTab_PrefillsAccount_AndDeleteStaysOnTab()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+
+        var edit = await (await c.GetAsync("/Recurring/Edit?account=A")).Content.ReadAsStringAsync();
+        Assert.Matches("<option value=\"A\" selected", edit);
+        Assert.Contains("href=\"/Recurring?account=A\"", edit);
+
+        var form = Recurring("Sport"); form["Account"] = "A";
+        await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", form);
+        var id = Assert.Single((await LoadAsync(f)).Recurring).Id;
+        var del = await TestWebFactory.PostFormAsync(c, $"/Recurring?handler=Delete&id={id}&account=A", new(), "/Recurring?account=A");
+        Assert.Equal(HttpStatusCode.Redirect, del.StatusCode);
+        Assert.Contains("account=A", del.Headers.Location!.ToString());
+        Assert.Empty((await LoadAsync(f)).Recurring);
     }
 
     [Fact]

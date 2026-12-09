@@ -1,6 +1,7 @@
 ﻿// Sortable tables: any <table class="bf-sortable"> with a <thead>.
 // Each header with text becomes a button; clicking sorts the <tbody> rows (the <tfoot> stays put),
-// a second click reverses the order. Sort key of a cell: its data-sort attribute, else the value of an
+// a second click reverses the order. The last sort of each table is remembered in this browser
+// (localStorage, per page path and table, by column title) and re-applied on the next visit. Sort key of a cell: its data-sort attribute, else the value of an
 // input/select inside it, else its text. Amounts like "1 167,32 €" or "-250,50 € *" sort as numbers;
 // empty cells and "—" always go last.
 (function () {
@@ -37,10 +38,22 @@
         return collator.compare(a.trim(), b.trim());
     }
 
-    function sortBy(table, th, index) {
+    function storageKey(table) {
+        var tables = Array.prototype.indexOf.call(document.querySelectorAll("table.bf-sortable"), table);
+        return "bf-sort:" + location.pathname.toLowerCase() + ":" + tables;
+    }
+
+    function remember(table, label, ascending) {
+        try { localStorage.setItem(storageKey(table), JSON.stringify({ col: label, asc: ascending })); } catch (e) { /* storage unavailable */ }
+    }
+
+    function recall(table) {
+        try { return JSON.parse(localStorage.getItem(storageKey(table)) || "null"); } catch (e) { return null; }
+    }
+
+    function sortBy(table, th, index, ascending) {
         var tbody = table.tBodies[0];
         if (!tbody) return;
-        var ascending = th.getAttribute("aria-sort") !== "ascending";
         table.querySelectorAll("thead th[aria-sort]").forEach(function (h) { h.removeAttribute("aria-sort"); });
         th.setAttribute("aria-sort", ascending ? "ascending" : "descending");
 
@@ -62,6 +75,7 @@
             table.dataset.sortReady = "1";
             var headerRow = table.tHead && table.tHead.rows[table.tHead.rows.length - 1];
             if (!headerRow) return;
+            var saved = recall(table);
             Array.prototype.forEach.call(headerRow.cells, function (th, index) {
                 var label = th.textContent.trim();
                 if (!label || th.hasAttribute("data-nosort")) return;
@@ -71,7 +85,12 @@
                 button.title = "Trier par « " + label + " »";
                 while (th.firstChild) button.appendChild(th.firstChild);
                 th.appendChild(button);
-                button.addEventListener("click", function () { sortBy(table, th, index); });
+                button.addEventListener("click", function () {
+                    var ascending = th.getAttribute("aria-sort") !== "ascending";
+                    sortBy(table, th, index, ascending);
+                    remember(table, label, ascending);
+                });
+                if (saved && saved.col === label) sortBy(table, th, index, saved.asc !== false);
             });
         });
     }
