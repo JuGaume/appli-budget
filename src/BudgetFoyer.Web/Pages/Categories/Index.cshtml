@@ -1,0 +1,67 @@
+@page
+@model BudgetFoyer.Web.Pages.Categories.IndexModel
+@{
+    ViewData["Title"] = "Catégories";
+}
+
+<h1 class="bf-page-title mb-3">Catégories</h1>
+
+@if (Model.Error is not null)
+{
+    <div class="alert alert-danger" role="alert">@Model.Error</div>
+}
+
+<div class="bf-card col-md-6 mb-3">
+    <h2 class="bf-card-title">Ajouter une catégorie</h2>
+    <form method="post" asp-page-handler="Add" class="d-flex gap-2">
+        <label for="NewName" class="visually-hidden">Nom de la nouvelle catégorie</label>
+        <input id="NewName" name="NewName" class="form-control" maxlength="@IndexModel.MaxNameLength" placeholder="Ex. : Bébé, Voiture, Impôts…" value="@Model.NewName" />
+        <button type="submit" class="btn btn-primary">Ajouter</button>
+    </form>
+</div>
+
+<div class="bf-card">
+    <div class="table-responsive">
+    <table class="table align-middle">
+        <thead>
+            <tr><th>Nom</th><th class="text-end">Utilisée par</th><th>Supprimer</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var row in Model.Rows)
+        {
+            var c = row.Category;
+            <tr>
+                <td>
+                    <form method="post" asp-page-handler="Rename" class="d-flex gap-2">
+                        <input type="hidden" name="Id" value="@c.Id" />
+                        <label for="name-@c.Id" class="visually-hidden">Nom de la catégorie @c.Name</label>
+                        <input id="name-@c.Id" name="Name" class="form-control form-control-sm" maxlength="@IndexModel.MaxNameLength" value="@c.Name" />
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Renommer</button>
+                    </form>
+                </td>
+                <td class="text-end text-nowrap">@row.Usage élément@(row.Usage > 1 ? "s" : "")</td>
+                <td>
+                    <form method="post" asp-page-handler="Delete" class="d-flex gap-2"
+                          onsubmit="return confirm('Supprimer cette catégorie ?');">
+                        <input type="hidden" name="Id" value="@c.Id" />
+                        @if (row.Usage > 0)
+                        {
+                            <label for="move-@c.Id" class="visually-hidden">Déplacer ses éléments vers</label>
+                            <select id="move-@c.Id" name="MoveTo" class="form-select form-select-sm">
+                                <option value="">Déplacer vers…</option>
+                                @foreach (var other in Model.Rows.Where(o => o.Category.Id != c.Id))
+                                {
+                                    <option value="@other.Category.Id">@other.Category.Name</option>
+                                }
+                            </select>
+                        }
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+    <p class="bf-muted small mb-0">Renommer une catégorie met à jour toutes les dépenses qui l'utilisent. Pour supprimer une catégorie utilisée, choisissez d'abord où déplacer ses dépenses.</p>
+</div>

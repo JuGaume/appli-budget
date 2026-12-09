@@ -18,7 +18,7 @@
         bool IsPage(string prefix) => page.Equals(prefix, StringComparison.OrdinalIgnoreCase) || page.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase);
         var home = IsPage("/Index");
         var comptes = IsPage("/Comptes");
-        var depenses = IsPage("/Recurring") || IsPage("/Exceptional") || IsPage("/Actuals");
+        var depenses = IsPage("/Recurring") || IsPage("/Exceptional") || IsPage("/Actuals") || IsPage("/Categories");
         var currentAccount = Context.Request.Query["account"].ToString();
         if (string.IsNullOrEmpty(currentAccount)) currentAccount = "Common";
         bool Acc(string key) => comptes && string.Equals(currentAccount, key, StringComparison.OrdinalIgnoreCase);
@@ -52,6 +52,7 @@
                                 <li><a class="dropdown-item@(Act(IsPage("/Recurring")))" asp-area="" asp-page="/Recurring/Index">Dépenses habituelles</a></li>
                                 <li><a class="dropdown-item@(Act(IsPage("/Exceptional")))" asp-area="" asp-page="/Exceptional/Index">Dépenses exceptionnelles</a></li>
                                 <li><a class="dropdown-item@(Act(IsPage("/Actuals")))" asp-area="" asp-page="/Actuals/Index">Totaux réels</a></li>
+                                <li><a class="dropdown-item@(Act(IsPage("/Categories")))" asp-area="" asp-page="/Categories/Index">Catégories</a></li>
                             </ul>
                         </li>
                         <li class="nav-item">
