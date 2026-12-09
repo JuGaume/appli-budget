@@ -22,7 +22,7 @@
 else
 {
     <div class="bf-card"><div class="table-responsive">
-    <table class="table align-middle">
+    <table class="table align-middle bf-sortable">
         <thead>
             <tr><th>Libellé</th><th>Catégorie</th><th>Compte</th><th class="text-end">Montant</th><th>Période</th><th class="text-end">Équivalent mensuel</th><th>Début</th><th>Fin</th><th></th></tr>
         </thead>
@@ -34,7 +34,7 @@ else
                 <td>@(Model.CategoryNames.GetValueOrDefault(r.CategoryId, "?"))</td>
                 <td>@AccountNames.Label(r.Account, Model.NameA, Model.NameB)@(r.IsHousehold ? " (foyer)" : "")</td>
                 <td class="text-end">@Fr.Money(r.Amount)</td>
-                <td>@Fr.PeriodLabel(r.PeriodMonths)</td>
+                <td data-sort="@r.PeriodMonths">@Fr.PeriodLabel(r.PeriodMonths)</td>
                 <td class="text-end">@Fr.Money(r.MonthlyEquivalent)</td>
                 <td>@r.Start</td>
                 <td>@(r.End?.ToString() ?? "")</td>

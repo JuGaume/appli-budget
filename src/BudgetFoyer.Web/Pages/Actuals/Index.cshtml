@@ -15,7 +15,7 @@
 <div class="bf-card">
 <form method="post" asp-route-month="@Model.Month">
     <div asp-validation-summary="All" class="text-danger"></div>
-    <table class="table align-middle">
+    <table class="table align-middle bf-sortable">
         <thead><tr><th>Catégorie</th><th class="text-end">Prévu (habituelles)</th><th>Réel (facultatif)</th></tr></thead>
         <tbody>
         @for (var i = 0; i < Model.Rows.Count; i++)

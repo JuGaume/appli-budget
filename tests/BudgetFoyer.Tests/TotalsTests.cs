@@ -148,4 +148,58 @@ public class TotalsTests
 
         Assert.Contains("Les contributions couvrent les dépenses du compte commun (+ " + N(100m) + ")", text);
     }
+
+    [Fact]
+    public async Task Contributions_FooterTotalsEachColumn()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        await SeedAsync(f, async r =>
+        {
+            await r.AddAsync(new Contribution { Member = Member.A, Month = Now, Planned = 840, Actual = 900, Extra = 100 });
+            await r.AddAsync(new Contribution { Member = Member.B, Month = Now, Planned = 840.5m });
+        });
+
+        var foot = Foot(await GetAsync(c, "/Contributions?month=" + Now));
+
+        Assert.Equal("Total " + N(1680.5m) + " " + N(900m) + " " + N(100m), foot);
+    }
+
+    [Fact]
+    public async Task Contributions_FooterWithNothingEntered_ShowsDashes()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+
+        var foot = Foot(await GetAsync(c, "/Contributions?month=" + Now));
+
+        Assert.Equal("Total " + N(0m) + " — —", foot);
+    }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/Recurring")]
+    [InlineData("/Exceptional")]
+    [InlineData("/Incomes")]
+    [InlineData("/Contributions")]
+    [InlineData("/Actuals")]
+    [InlineData("/Forecast")]
+    [InlineData("/Categories")]
+    public async Task Tables_AreSortable_AndScriptIsLoaded(string url)
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var cat = await CategoryAsync(f);
+        await SeedAsync(f, async r =>
+        {
+            await r.AddAsync(new RecurringExpense { Label = "Loyer", CategoryId = cat, Amount = 800, Start = Now });
+            await r.AddAsync(new ExceptionalExpense { Label = "Cadeau", CategoryId = cat, Amount = 30, Month = Now });
+            await r.AddAsync(new Income { Member = Member.A, Label = "Salaire", MonthlyAmount = 2000, Start = Now });
+        });
+
+        var html = await GetAsync(c, url);
+
+        Assert.Matches("<table class=\"[^\"]*\\bbf-sortable\\b", html);
+        Assert.Contains("/js/site.js", html);
+    }
 }

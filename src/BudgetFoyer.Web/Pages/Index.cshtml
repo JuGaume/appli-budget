@@ -71,7 +71,7 @@
 <details id="home-detail" class="mb-3">
 <summary>Voir le détail par catégorie</summary>
 <div class="table-responsive">
-    <table class="table">
+    <table class="table bf-sortable">
         <thead>
             <tr>
                 <th>Catégorie</th>
@@ -90,7 +90,7 @@
                 <td class="text-end">@Fr.Money(l.Planned)</td>
                 <td class="text-end">@Fr.Money(l.Exceptional)</td>
                 <td class="text-end">@Fr.Money(l.Personal)</td>
-                <td class="text-end">@if (l.Actual is { } a)
+                <td class="text-end" data-sort="@(l.Actual?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")">@if (l.Actual is { } a)
                     {
                         @Fr.Money(a)
                         <small class="d-block text-muted">réel saisi : remplace prévu + exceptionnel</small>

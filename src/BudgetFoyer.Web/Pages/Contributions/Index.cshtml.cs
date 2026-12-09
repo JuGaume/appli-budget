@@ -22,6 +22,21 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public string NameB { get; private set; } = "B";
     public CommonCoverage Coverage { get; private set; } = null!;
 
+    /// <summary>Sum of the two fields as displayed; null when a field is not a valid amount (or both are empty).</summary>
+    public static decimal? SumOf(string? a, string? b)
+    {
+        decimal total = 0m;
+        var any = false;
+        foreach (var text in new[] { a, b })
+        {
+            if (string.IsNullOrWhiteSpace(text)) continue;
+            if (!MoneyParser.TryParse(text, out var v)) return null;
+            total += v;
+            any = true;
+        }
+        return any ? total : null;
+    }
+
     public async Task OnGetAsync()
     {
         await InitAsync();

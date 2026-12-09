@@ -46,7 +46,7 @@
 <div class="bf-card">
 <form method="post" asp-route-month="@Model.Month">
     <div asp-validation-summary="All" class="text-danger"></div>
-    <table class="table align-middle">
+    <table class="table align-middle bf-sortable">
         <thead><tr><th>Membre</th><th>Prévu</th><th>Réel (facultatif)</th><th>Versement exceptionnel (hors partage)</th></tr></thead>
         <tbody>
             <tr>
@@ -62,6 +62,14 @@
                 <td><input asp-for="ExtraB" class="form-control" inputmode="decimal" aria-label="Versement exceptionnel (hors partage) de @Model.NameB" /></td>
             </tr>
         </tbody>
+        <tfoot>
+            <tr>
+                <th>Total</th>
+                <th>@(IndexModel.SumOf(Model.PlannedA, Model.PlannedB) is { } tp ? Fr.Money(tp) : "—")</th>
+                <th>@(IndexModel.SumOf(Model.ActualA, Model.ActualB) is { } ta ? Fr.Money(ta) : "—")</th>
+                <th>@(IndexModel.SumOf(Model.ExtraA, Model.ExtraB) is { } te ? Fr.Money(te) : "—")</th>
+            </tr>
+        </tfoot>
     </table>
     <p class="bf-muted">Si le montant réel est vide, le montant prévu est utilisé.</p>
     <button type="submit" class="btn btn-primary">Enregistrer</button>
