@@ -1,10 +1,19 @@
 @page
 @model BudgetFoyer.Web.Pages.Contributions.IndexModel
 @{
-    ViewData["Title"] = "Contributions";
+    ViewData["Title"] = "Contributions au compte commun";
 }
 
-<h1 class="bf-page-title mb-3">Contributions</h1>
+<h1 class="bf-page-title mb-3">Contributions au compte commun</h1>
+
+<div class="bf-banner mb-3">
+    Une contribution, c'est ce qui est versé chaque mois par @Model.NameA et @Model.NameB depuis leur compte vers le compte commun.
+    <ul class="mb-0 mt-1">
+        <li><strong>Prévu</strong> : le virement habituel. <strong>Réel</strong> : à remplir seulement si le montant versé a été différent.</li>
+        <li>Si l'un verse plus que l'autre, l'écart est rééquilibré par un remboursement entre vous (visible sur l'accueil).</li>
+        <li><strong>Versement exceptionnel</strong> : un apport ponctuel en plus ; il alimente le compte commun mais n'entre pas dans le partage (pas de remboursement).</li>
+    </ul>
+</div>
 
 <div class="bf-card mb-4">
 <form method="get" class="row g-2 align-items-end">

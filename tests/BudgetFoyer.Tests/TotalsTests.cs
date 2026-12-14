@@ -222,4 +222,20 @@ public class TotalsTests
         Assert.Contains("Prévu sur le compte commun", text);
         Assert.Contains("Total " + N(1050m), Foot(html));
     }
+
+    [Fact]
+    public async Task Contributions_IsAboutTheCommonAccount()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+
+        var html = await GetAsync(c, "/Contributions");
+        var text = Plain(html);
+
+        Assert.Contains("<h1 class=\"bf-page-title mb-3\">Contributions au compte commun</h1>", html);
+        Assert.Contains("<title>Contributions au compte commun", WebUtility.HtmlDecode(html));
+        Assert.Contains("versé chaque mois par Alice et Bob depuis leur compte vers le compte commun", text);
+        Assert.Contains("l'écart est rééquilibré par un remboursement", text);
+        Assert.Contains("n'entre pas dans le partage", text);
+    }
 }
