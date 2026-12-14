@@ -55,6 +55,6 @@ public class EditModel(BudgetRepository repo) : PageModel
 
         await repo.UpdateAsync(new ExceptionalExpense { Id = Id, Month = month, Label = label, CategoryId = CategoryId, Amount = amount,
             Account = account, IsHousehold = account != Core.Account.Common && IsHousehold });
-        return RedirectToPage("Index", new { month = month.ToString() });
+        return RedirectToPage("Index", new { month = month.ToString(), account = account.ToString() });
     }
 }

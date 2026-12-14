@@ -174,9 +174,11 @@ public class ExceptionalPagesTests
         var saved = Assert.Single((await LoadAsync(f)).Exceptional);
         Assert.Equal(Account.B, saved.Account);
         Assert.True(saved.IsHousehold);
-        var html = await (await c.GetAsync("/Exceptional?month=2026-11")).Content.ReadAsStringAsync();
-        Assert.Contains("Bob", html);
-        Assert.Contains("(foyer)", html);
+        var common = await (await c.GetAsync("/Exceptional?month=2026-11")).Content.ReadAsStringAsync();
+        Assert.DoesNotContain("<td>Oui</td>", common);
+        var bob = WebUtility.HtmlDecode(await (await c.GetAsync("/Exceptional?month=2026-11&account=B")).Content.ReadAsStringAsync());
+        Assert.Contains("<th>Dépense du foyer</th>", bob);
+        Assert.Contains("<td>Oui</td>", bob);
 
         var edit = new Dictionary<string, string>
         {
@@ -184,9 +186,41 @@ public class ExceptionalPagesTests
         };
         var r = await TestWebFactory.PostFormAsync(c, $"/Exceptional/Edit?id={saved.Id}", edit);
         Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+        Assert.Contains("account=A", r.Headers.Location!.ToString());
         var after = Assert.Single((await LoadAsync(f)).Exceptional);
         Assert.Equal(Account.A, after.Account);
         Assert.False(after.IsHousehold);
+    }
+
+    [Fact]
+    public async Task Exceptional_TabsSplitByAccount_AndLinksKeepMonthAndTab()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var commun = Quick(); commun["Label"] = "Frigo";
+        var add = await TestWebFactory.PostFormAsync(c, "/Exceptional?handler=Add&month=2026-11", commun, tokenPage: "/Exceptional?month=2026-11");
+        Assert.Contains("account=Common", add.Headers.Location!.ToString());
+        var perso = Quick(); perso["Label"] = "Livre"; perso["Account"] = "A";
+        add = await TestWebFactory.PostFormAsync(c, "/Exceptional?handler=Add&month=2026-11&account=Common", perso, tokenPage: "/Exceptional?month=2026-11");
+        Assert.Contains("account=A", add.Headers.Location!.ToString());
+
+        var common = WebUtility.HtmlDecode(await (await c.GetAsync("/Exceptional?month=2026-11")).Content.ReadAsStringAsync());
+        Assert.Contains("Frigo", common);
+        Assert.DoesNotContain("Livre", common);
+        Assert.Matches("class=\"nav-link active\" aria-current=\"page\"[^>]*>Commun", common);
+        Assert.Contains("href=\"/Exceptional?month=2026-11&account=A\"", common.Replace("&amp;", "&"));
+
+        var alice = WebUtility.HtmlDecode(await (await c.GetAsync("/Exceptional?month=2026-11&account=A")).Content.ReadAsStringAsync());
+        Assert.Contains("Livre", alice);
+        Assert.DoesNotContain("Frigo", alice);
+        Assert.Matches("<option value=\"A\" selected", alice);
+        Assert.Contains("month=2026-10&account=A", alice.Replace("&amp;", "&"));
+
+        var id = (await LoadAsync(f)).Exceptional.Single(e => e.Label == "Livre").Id;
+        var del = await TestWebFactory.PostFormAsync(c, $"/Exceptional?handler=Delete&id={id}&month=2026-11&account=A", new(),
+            "/Exceptional?month=2026-11&account=A");
+        Assert.Contains("account=A", del.Headers.Location!.ToString());
+        Assert.DoesNotContain((await LoadAsync(f)).Exceptional, e => e.Label == "Livre");
     }
 
     [Fact]

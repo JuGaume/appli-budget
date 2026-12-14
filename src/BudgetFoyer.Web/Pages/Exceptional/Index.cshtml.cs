@@ -9,6 +9,12 @@ namespace BudgetFoyer.Web.Pages.Exceptional;
 public class IndexModel(BudgetRepository repo) : PageModel
 {
     [BindProperty(SupportsGet = true, Name = "month")] public string? MonthText { get; set; }
+    // Read from the query string only: the add form posts its own "Account" field.
+    [FromQuery(Name = "account")] public string? TabText { get; set; }
+
+    /// <summary>The account whose expenses are listed (tab); Common by default.</summary>
+    public Account Tab { get; private set; } = Core.Account.Common;
+    public IReadOnlyList<AccountTab> Tabs { get; private set; } = [];
 
     [BindProperty, Display(Name = "Libellé")] public string Label { get; set; } = "";
     [BindProperty, Display(Name = "Catégorie")] public int CategoryId { get; set; }
@@ -28,6 +34,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
     {
         await InitAsync();
         CategoryId = Categories.FirstOrDefault()?.Id ?? 0;
+        Account = Tab.ToString();
     }
 
     public async Task<IActionResult> OnPostAddAsync()
@@ -45,25 +52,33 @@ public class IndexModel(BudgetRepository repo) : PageModel
 
         await repo.AddAsync(new ExceptionalExpense { Month = Month, Label = label, CategoryId = CategoryId, Amount = amount,
             Account = account, IsHousehold = account != Core.Account.Common && IsHousehold });
-        return RedirectToPage(new { month = Month.ToString() });
+        return RedirectToPage(new { month = Month.ToString(), account = account.ToString() });
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(int id)
     {
         await repo.DeleteAsync<ExceptionalExpense>(id);
         var month = MonthParser.TryParse(MonthText, out var m) ? m : CurrentMonth();
-        return RedirectToPage(new { month = month.ToString() });
+        return RedirectToPage(new { month = month.ToString(), account = ParseTab(TabText).ToString() });
     }
 
     public string CategoryName(int id) => Categories.FirstOrDefault(c => c.Id == id)?.Name ?? "?";
 
     private static YearMonth CurrentMonth() => new(DateTime.Today.Year, DateTime.Today.Month);
 
+    private static Account ParseTab(string? text) => AccountNames.TryParse(text, out var a) ? a : Core.Account.Common;
+
     private async Task InitAsync()
     {
         Month = MonthParser.TryParse(MonthText, out var m) ? m : CurrentMonth();
+        Tab = ParseTab(TabText);
         Categories = await repo.GetCategoriesAsync();
         (NameA, NameB) = await MemberNames.LoadAsync(repo);
-        Items = (await repo.LoadAsync()).Exceptional.Where(e => e.Month == Month).OrderBy(e => e.Id).ToList();
+        var ofMonth = (await repo.LoadAsync()).Exceptional.Where(e => e.Month == Month).ToList();
+        Tabs = new[] { Core.Account.Common, Core.Account.A, Core.Account.B }
+            .Select(a => new AccountTab(a, AccountNames.Label(a, NameA, NameB),
+                ofMonth.Count(e => e.Account == a), ofMonth.Where(e => e.Account == a).Sum(e => e.Amount)))
+            .ToList();
+        Items = ofMonth.Where(e => e.Account == Tab).OrderBy(e => e.Id).ToList();
     }
 }

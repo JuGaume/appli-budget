@@ -5,8 +5,6 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace BudgetFoyer.Web.Pages.Recurring;
 
-public record AccountTab(Account Account, string Title, int Count, decimal MonthlyTotal);
-
 public class IndexModel(BudgetRepository repo) : PageModel
 {
     [BindProperty(SupportsGet = true, Name = "account")] public string? AccountText { get; set; }
