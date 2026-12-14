@@ -114,14 +114,17 @@ public class RecurringPagesTests
         var ok = await TestWebFactory.PostFormAsync(c, "/Incomes/Edit",
             new() { ["Member"] = "1", ["Label"] = "Salaire Bob", ["Amount"] = "2500,00", ["Start"] = "2026-01", ["End"] = "" });
         Assert.Equal(HttpStatusCode.Redirect, ok.StatusCode);
-        var html = await (await c.GetAsync("/Incomes")).Content.ReadAsStringAsync();
+        Assert.Contains("member=B", ok.Headers.Location!.ToString());
+        var html = await (await c.GetAsync("/Incomes?member=B")).Content.ReadAsStringAsync();
         Assert.Contains("Salaire Bob", html);
+        Assert.DoesNotContain("Salaire Bob", await (await c.GetAsync("/Incomes")).Content.ReadAsStringAsync());
         var inc = Assert.Single((await LoadAsync(f)).Incomes);
         Assert.Equal(Member.B, inc.Member);
         Assert.Equal(2500m, inc.MonthlyAmount);
 
-        var del = await TestWebFactory.PostFormAsync(c, $"/Incomes?handler=Delete&id={inc.Id}", new(), tokenPage: "/Incomes");
+        var del = await TestWebFactory.PostFormAsync(c, $"/Incomes?handler=Delete&id={inc.Id}&member=B", new(), tokenPage: "/Incomes?member=B");
         Assert.Equal(HttpStatusCode.Redirect, del.StatusCode);
+        Assert.Contains("member=B", del.Headers.Location!.ToString());
         Assert.Empty((await LoadAsync(f)).Incomes);
     }
 
@@ -320,5 +323,33 @@ public class RecurringPagesTests
         Assert.Equal(HttpStatusCode.OK, r.StatusCode);
         Assert.Contains("Compte inconnu.", WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()));
         Assert.Empty((await LoadAsync(f)).Recurring);
+    }
+
+    [Fact]
+    public async Task Incomes_TabsPerPerson_AndNewFromTabPrefillsPerson()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            await repo.AddAsync(new Income { Member = Member.A, Label = "Salaire Alice", MonthlyAmount = 2000m, Start = new YearMonth(2026, 1) });
+            await repo.AddAsync(new Income { Member = Member.B, Label = "Salaire Bob", MonthlyAmount = 2500m, Start = new YearMonth(2026, 1) });
+        }
+
+        var alice = await (await c.GetAsync("/Incomes")).Content.ReadAsStringAsync();
+        Assert.Contains("Salaire Alice", alice);
+        Assert.DoesNotContain("Salaire Bob", alice);
+        Assert.Matches("class=\"nav-link active\" aria-current=\"page\"[^>]*>Alice", alice);
+        Assert.Contains("href=\"/Incomes?member=B\"", alice);
+        Assert.DoesNotContain("Commun", alice);
+
+        var bob = await (await c.GetAsync("/Incomes?member=b")).Content.ReadAsStringAsync();
+        Assert.Contains("Salaire Bob", bob);
+        Assert.Contains("href=\"/Incomes/Edit?member=B\"", bob);
+
+        var edit = await (await c.GetAsync("/Incomes/Edit?member=B")).Content.ReadAsStringAsync();
+        Assert.Matches("<option value=\"1\" selected[^>]*>Bob</option>", edit);
+        Assert.Contains("href=\"/Incomes?member=B\"", edit);
     }
 }

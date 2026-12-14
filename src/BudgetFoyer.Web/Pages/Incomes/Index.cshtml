@@ -5,31 +5,42 @@
 }
 
 <h1 class="bf-page-title mb-3">Revenus</h1>
-<p><a asp-page="Edit" class="btn btn-primary">Ajouter un revenu</a></p>
+@{ var tabRoute = Model.Tab.ToString(); }
+<p><a asp-page="Edit" asp-route-member="@tabRoute" class="btn btn-primary">Ajouter un revenu</a></p>
+
+<ul class="nav nav-tabs bf-tabs mb-0">
+@foreach (var t in Model.Tabs)
+{
+    var active = t.Account.ToString() == tabRoute;
+    <li class="nav-item">
+        <a class="nav-link@(active ? " active" : "")" aria-current="@(active ? "page" : null)"
+           asp-page="Index" asp-route-member="@t.Account">@t.Title <span class="bf-muted small">· @t.Count · @Fr.Money(t.MonthlyTotal)/mois</span></a>
+    </li>
+}
+</ul>
 
 @if (Model.Items.Count == 0)
 {
-    <div class="bf-card"><p class="bf-muted mb-0">Aucun revenu.</p></div>
+    <div class="bf-card bf-tab-panel"><p class="bf-muted mb-0">Aucun revenu pour @Model.NameOf(Model.Tab).</p></div>
 }
 else
 {
-    <div class="bf-card"><div class="table-responsive">
+    <div class="bf-card bf-tab-panel"><div class="table-responsive">
     <table class="table align-middle bf-sortable">
         <thead>
-            <tr><th>Membre</th><th>Libellé</th><th class="text-end">Montant mensuel</th><th>Début</th><th>Fin</th><th></th></tr>
+            <tr><th>Libellé</th><th class="text-end">Montant mensuel</th><th>Début</th><th>Fin</th><th></th></tr>
         </thead>
         <tbody>
         @foreach (var i in Model.Items)
         {
             <tr>
-                <td>@Model.NameOf(i.Member)</td>
                 <td>@i.Label</td>
                 <td class="text-end">@Fr.Money(i.MonthlyAmount)</td>
-                <td>@i.Start</td>
-                <td>@(i.End?.ToString() ?? "")</td>
+                <td class="text-nowrap">@i.Start</td>
+                <td class="text-nowrap">@(i.End?.ToString() ?? "")</td>
                 <td class="text-nowrap">
                     <a asp-page="Edit" asp-route-id="@i.Id" class="btn btn-sm btn-outline-secondary">Modifier</a>
-                    <form method="post" asp-page-handler="Delete" asp-route-id="@i.Id" class="d-inline" onsubmit="return confirm('Supprimer ce revenu ?');">
+                    <form method="post" asp-page-handler="Delete" asp-route-id="@i.Id" asp-route-member="@tabRoute" class="d-inline" onsubmit="return confirm('Supprimer ce revenu ?');">
                         <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
                     </form>
                 </td>
@@ -38,7 +49,7 @@ else
         </tbody>
         <tfoot>
             <tr>
-                <th colspan="2">Total mensuel</th>
+                <th>Total mensuel</th>
                 <th class="text-end">@Fr.Money(Model.MonthlyTotal)</th>
                 <td colspan="3" class="bf-muted small">Revenus en cours en @Model.Current</td>
             </tr>

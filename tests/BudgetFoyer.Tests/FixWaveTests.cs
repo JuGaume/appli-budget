@@ -51,8 +51,8 @@ public class FixWaveTests
             { Member = Member.A, Label = "Salaire", MonthlyAmount = 2000m, Start = new YearMonth(2026, 1) });
 
         var list = await (await c.GetAsync("/Incomes")).Content.ReadAsStringAsync();
-        Assert.Contains("<td>Alice</td>", list);
-        Assert.DoesNotContain("<td>A</td>", list);
+        Assert.Matches("class=\"nav-link active\"[^>]*>Alice ", list);
+        Assert.DoesNotContain(">A <", list);
 
         var edit = await (await c.GetAsync("/Incomes/Edit")).Content.ReadAsStringAsync();
         Assert.Matches(@"<option[^>]*value=""0""[^>]*>Alice</option>", edit);

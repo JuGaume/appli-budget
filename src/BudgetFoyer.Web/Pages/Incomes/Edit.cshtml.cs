@@ -19,11 +19,12 @@ public class EditModel(BudgetRepository repo) : PageModel
     public string NameA { get; private set; } = "A";
     public string NameB { get; private set; } = "B";
 
-    public async Task<IActionResult> OnGetAsync()
+    public async Task<IActionResult> OnGetAsync(string? member = null)
     {
         (NameA, NameB) = await MemberNames.LoadAsync(repo);
         if (Id is null)
         {
+            if (IndexModel.ParseMember(member) is { } m) Member = m;
             Start = new YearMonth(DateTime.Today.Year, DateTime.Today.Month).ToString();
             return Page();
         }
@@ -67,6 +68,6 @@ public class EditModel(BudgetRepository repo) : PageModel
             await repo.UpdateAsync(entity);
         }
         else await repo.AddAsync(entity);
-        return RedirectToPage("Index");
+        return RedirectToPage("Index", new { member = Member.ToString() });
     }
 }

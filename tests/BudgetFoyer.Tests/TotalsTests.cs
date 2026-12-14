@@ -68,9 +68,8 @@ public class TotalsTests
             await r.AddAsync(new Income { Member = Member.B, Label = "Prime finie", MonthlyAmount = 300, Start = Now.AddMonths(-6), End = Now.AddMonths(-1) });
         });
 
-        var foot = Foot(await GetAsync(c, "/Incomes"));
-
-        Assert.Contains("Total mensuel " + N(4578m), foot);
+        Assert.Contains("Total mensuel " + N(2500m), Foot(await GetAsync(c, "/Incomes")));
+        Assert.Contains("Total mensuel " + N(2078m), Foot(await GetAsync(c, "/Incomes?member=B")));
     }
 
     [Fact]
