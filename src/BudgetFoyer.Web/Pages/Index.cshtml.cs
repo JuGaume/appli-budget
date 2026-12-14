@@ -16,6 +16,8 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public MonthBudget Budget { get; private set; } = null!;
     public IReadOnlyList<Category> Categories { get; private set; } = [];
     public string SettlementText { get; private set; } = "";
+    public string NameA { get; private set; } = "";
+    public string NameB { get; private set; } = "";
 
     public IReadOnlyList<AccountCard> Cards { get; private set; } = [];
     public DonutModel Donut { get; private set; } = null!;
@@ -47,6 +49,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
         Budget = BudgetCalculator.ForMonth(data, Month);
 
         var (nameA, nameB) = await MemberNames.LoadAsync(repo);
+        (NameA, NameB) = (nameA, nameB);
         var current = CurrentMonth.Resolve(null);
         var s = SettlementCalculator.ForMonth(data, Month, current);
         string Name(Member? m) => m == Member.A ? nameA : nameB;

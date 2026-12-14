@@ -2,7 +2,7 @@
 @model IndexModel
 @using BudgetFoyer.Web.Charts
 @{
-    ViewData["Title"] = "Tableau de bord";
+    ViewData["Title"] = "Accueil";
     var prevUrl = Url.Page("Index", new { month = Model.Month.AddMonths(-1).ToString() });
     var nextUrl = Url.Page("Index", new { month = Model.Month.AddMonths(1).ToString() });
 }
@@ -16,7 +16,7 @@
     </div>
 </div>
 
-<h2 class="visually-hidden">Soldes de fin de mois</h2>
+<h2 class="bf-card-title mb-2">Soldes des comptes en fin de mois</h2>
 <div class="row g-3 mb-3">
 @foreach (var card in Model.Cards)
 {
@@ -34,10 +34,14 @@
 </div>
 @if (Model.AnyNoOpening)
 {
-    <p class="small bf-muted">* Sans solde de départ : calculé à partir de 0.</p>
+    <p class="small bf-muted">* Sans solde de départ : solde calculé à partir de 0 depuis le mois en cours.</p>
 }
 
-<p class="bf-banner fs-5">@Model.SettlementText</p>
+<div class="bf-banner mb-3">
+    <div class="bf-muted" style="font-size:13px">Remboursement entre vous</div>
+    <div class="fs-5">@Model.SettlementText</div>
+    <div class="small mt-1">Pour que chacun ait payé la moitié des contributions et des dépenses du foyer réglées depuis son compte personnel.</div>
+</div>
 
 <div class="row g-3 mb-3">
     <div class="col-12 col-lg-7">
@@ -60,10 +64,10 @@
     <div class="col-12 col-lg-5">
         <div class="bf-card h-100">
             <div class="bf-card-title mb-3">Le mois en bref</div>
-            <div class="d-flex justify-content-between py-1"><span>Revenus du foyer</span><strong>@Fr.Money(Model.Budget.TotalIncome)</strong></div>
-            <div class="d-flex justify-content-between py-1"><span>Dépenses du foyer</span><strong>@Fr.Money(Model.Budget.TotalExpenses)</strong></div>
+            <div class="d-flex justify-content-between py-1"><span>Revenus du foyer <small class="d-block bf-muted">@Model.NameA + @Model.NameB</small></span><strong>@Fr.Money(Model.Budget.TotalIncome)</strong></div>
+            <div class="d-flex justify-content-between py-1"><span>Dépenses du foyer <small class="d-block bf-muted">compte commun + dépenses perso du foyer</small></span><strong>@Fr.Money(Model.Budget.TotalExpenses)</strong></div>
             <hr>
-            <div class="d-flex justify-content-between py-1"><span>Reste</span><strong class="@(Model.Remaining >= 0 ? "bf-up" : "bf-down")">@Fr.Money(Model.Remaining)</strong></div>
+            <div class="d-flex justify-content-between py-1"><span>Reste du mois <small class="d-block bf-muted">revenus − dépenses du foyer</small></span><strong class="@(Model.Remaining >= 0 ? "bf-up" : "bf-down")">@Fr.Money(Model.Remaining)</strong></div>
         </div>
     </div>
 </div>
@@ -75,10 +79,10 @@
         <thead>
             <tr>
                 <th>Catégorie</th>
-                <th class="text-end">Prévu</th>
-                <th class="text-end">Exceptionnel</th>
+                <th class="text-end">Habituel (commun)</th>
+                <th class="text-end">Exceptionnel (commun)</th>
                 <th class="text-end">Perso (foyer)</th>
-                <th class="text-end">Réel</th>
+                <th class="text-end">Réel (commun)</th>
                 <th class="text-end">Total</th>
             </tr>
         </thead>
@@ -101,8 +105,8 @@
         </tbody>
         <tfoot>
             <tr><th colspan="5">Revenus</th><th class="text-end">@Fr.Money(Model.Budget.TotalIncome)</th></tr>
-            <tr><th colspan="5">Dépenses</th><th class="text-end">@Fr.Money(Model.Budget.TotalExpenses)</th></tr>
-            <tr><th colspan="5">Solde</th><th class="text-end">@Fr.Money(Model.Balance)</th></tr>
+            <tr><th colspan="5">Dépenses du foyer</th><th class="text-end">@Fr.Money(Model.Budget.TotalExpenses)</th></tr>
+            <tr><th colspan="5">Reste du mois</th><th class="text-end">@Fr.Money(Model.Balance)</th></tr>
         </tfoot>
     </table>
 </div>
@@ -110,8 +114,8 @@
 </details>
 
 <p class="d-flex flex-wrap gap-2">
-    <a asp-page="/Contributions/Index" asp-route-month="@Model.Month" class="btn btn-outline-primary">Contributions</a>
+    <a asp-page="/Contributions/Index" asp-route-month="@Model.Month" class="btn btn-outline-primary">Contributions au compte commun</a>
     <a asp-page="/Exceptional/Index" asp-route-month="@Model.Month" class="btn btn-outline-primary">Dépenses exceptionnelles</a>
-    <a asp-page="/Actuals/Index" asp-route-month="@Model.Month" class="btn btn-outline-primary">Totaux réels</a>
+    <a asp-page="/Actuals/Index" asp-route-month="@Model.Month" class="btn btn-outline-primary">Totaux réels (commun)</a>
 </p>
 </div>

@@ -152,7 +152,7 @@ public class DashboardTests
         using var f = new TestWebFactory();
         var c = await f.CreateClientWithProfilesAsync();
         var text = await GetAsync(c, "/?month=2026-11");
-        Assert.Contains("Soldes de fin de mois", text);
+        Assert.Contains("Soldes des comptes en fin de mois", text);
         Assert.Contains("Compte commun", text);
         Assert.Contains("Compte de Alice", text);
         Assert.Contains("Compte de Bob", text);
@@ -173,7 +173,7 @@ public class DashboardTests
         }
         var text = Plain(await GetAsync(c, "/?month=" + Today));
         Assert.Contains("Compte commun " + Normalize(Fr.Money(1000m)) + " *", text);
-        Assert.Contains("* Sans solde de départ : calculé à partir de 0.", text);
+        Assert.Contains("* Sans solde de départ : solde calculé à partir de 0 depuis le mois en cours.", text);
     }
 
     [Fact]
@@ -250,7 +250,7 @@ public class DashboardTests
             await repo.AddAsync(new Income { Member = Member.A, Label = "Salaire", MonthlyAmount = 3000m, Start = m });
         });
         var text = await GetAsync(c, "/?month=" + m);
-        var raw = Section(Section(text, "Soldes de fin de mois", "Aucune contribution"), "Compte de Alice", "Compte de Bob");
+        var raw = Section(Section(text, "Soldes des comptes en fin de mois", "Aucune contribution"), "Compte de Alice", "Compte de Bob");
         var card = Plain(raw);
         Assert.Contains(Normalize("+ " + Fr.Money(2000m) + " ce mois"), card);
         Assert.Contains("bf-up", raw);
@@ -262,7 +262,7 @@ public class DashboardTests
         using var f = new TestWebFactory();
         var c = await f.CreateClientWithProfilesAsync();
         var text = await GetAsync(c, "/?month=2026-11");
-        var card = Section(Section(text, "Soldes de fin de mois", "Aucune contribution"), "Compte de Bob", "Aucune contribution");
+        var card = Section(Section(text, "Soldes des comptes en fin de mois", "Aucune contribution"), "Compte de Bob", "Aucune contribution");
         Assert.Contains("—", card);
         Assert.DoesNotContain("ce mois", card);
     }
@@ -356,5 +356,25 @@ public class DashboardTests
         Assert.Contains("Perso (foyer)", text);
         var details = Section(text, "<details", "</details>");
         Assert.Contains(Normalize(name), details);
+    }
+
+    [Fact]
+    public async Task Dashboard_IsExplained()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = await GetAsync(c, "/?month=" + Today);
+        var text = Plain(html);
+        Assert.Contains("<title>Accueil", html);
+        Assert.Contains("Soldes des comptes en fin de mois", text);
+        Assert.Contains("Remboursement entre vous", text);
+        Assert.Contains("la moitié des contributions et des dépenses du foyer", text);
+        Assert.Contains("Reste du mois", text);
+        Assert.Contains("revenus − dépenses du foyer", text);
+        Assert.Contains("compte commun + dépenses perso du foyer", text);
+        foreach (var h in new[] { "Habituel (commun)", "Exceptionnel (commun)", "Réel (commun)", "Perso (foyer)" })
+            Assert.Contains(h, text);
+        Assert.Contains("Contributions au compte commun", text);
+        Assert.Contains("Totaux réels (commun)", text);
     }
 }
