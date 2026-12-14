@@ -155,8 +155,26 @@ public class ForecastTests
     public async Task Forecast_TableStillThere()
     {
         var body = await CurveBodyAsync();
-        foreach (var h in new[] { "Revenus", "Dépenses", "Cumul", "Compte de Alice", "Compte de Bob" })
+        foreach (var h in new[] { "Revenus", "Dépenses du foyer", "Reste du mois", "Reste cumulé", "Compte de Alice", "Compte de Bob" })
             Assert.Contains(h, body);
         Assert.Contains("<table", body);
+    }
+
+    [Fact]
+    public async Task Forecast_IsExplained()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = System.Net.WebUtility.HtmlDecode(await c.GetStringAsync("/Forecast"));
+        Assert.Contains("<title>Prévisionnel du foyer", html);
+        Assert.Contains("Prévisionnel du foyer sur 12 mois", html);
+        Assert.Contains("bf-banner", html);
+        Assert.Contains("revenus de Alice et Bob", html);
+        Assert.Contains("dépenses du compte commun", html);
+        Assert.Contains("« dépense du foyer »", html);
+        Assert.Contains("Reste du mois", html);
+        Assert.Contains("Reste cumulé", html);
+        Assert.Contains("solde en fin de mois", html);
+        Assert.Contains("contributions", html);
     }
 }

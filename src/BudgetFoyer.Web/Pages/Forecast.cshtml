@@ -1,10 +1,20 @@
 @page
 @model ForecastModel
 @{
-    ViewData["Title"] = "Prévisionnel";
+    ViewData["Title"] = "Prévisionnel du foyer";
 }
 
-<h1 class="bf-page-title mb-3">Prévisionnel sur 12 mois</h1>
+<h1 class="bf-page-title mb-3">Prévisionnel du foyer sur 12 mois</h1>
+
+<div class="bf-banner mb-3">
+    Ce que le foyer devrait gagner, dépenser et garder chaque mois, d'après vos saisies.
+    <ul class="mb-0 mt-1">
+        <li><strong>Revenus</strong> : les revenus de @Model.NameA et @Model.NameB.</li>
+        <li><strong>Dépenses du foyer</strong> : les dépenses du compte commun (habituelles et exceptionnelles, ou le total réel s'il a été saisi), plus les dépenses personnelles marquées « dépense du foyer ».</li>
+        <li><strong>Reste du mois</strong> : revenus moins dépenses du foyer. <strong>Reste cumulé</strong> : la somme de ces restes depuis le premier mois affiché.</li>
+        <li><strong>Compte commun, Compte de @Model.NameA, Compte de @Model.NameB</strong> : le solde en fin de mois de chaque compte, en tenant compte des contributions (pour les mois à venir, la dernière contribution prévue) et des remboursements entre vous.</li>
+    </ul>
+</div>
 
 <p class="d-flex flex-wrap align-items-center gap-3">
     <a asp-page="Forecast" asp-route-from="@Model.From.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Précédent</a>
@@ -23,9 +33,9 @@
             <tr>
                 <th>Mois</th>
                 <th class="text-end">Revenus</th>
-                <th class="text-end">Dépenses</th>
-                <th class="text-end">Solde</th>
-                <th class="text-end">Cumul</th>
+                <th class="text-end">Dépenses du foyer</th>
+                <th class="text-end">Reste du mois</th>
+                <th class="text-end">Reste cumulé</th>
                 <th class="text-end">Compte commun</th>
                 <th class="text-end">Compte de @Model.NameA</th>
                 <th class="text-end">Compte de @Model.NameB</th>
@@ -59,5 +69,5 @@
 </div></div>
 @if (Model.AnyNoOpening)
 {
-    <p class="small text-muted">* Sans solde de départ : calculé à partir de 0.</p>
+    <p class="small text-muted">* Sans solde de départ : solde calculé à partir de 0 depuis le mois en cours.</p>
 }

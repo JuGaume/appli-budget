@@ -203,7 +203,7 @@ public class DashboardTests
         }
         var text = await GetAsync(c, "/Forecast?from=2026-11");
         Assert.Contains(Normalize(Fr.Money(1000m)) + " *", text);
-        Assert.Contains("* Sans solde de départ : calculé à partir de 0.", text);
+        Assert.Contains("* Sans solde de départ : solde calculé à partir de 0 depuis le mois en cours.", text);
     }
 
     [Fact]
