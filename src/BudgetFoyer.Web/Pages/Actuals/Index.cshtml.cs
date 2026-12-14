@@ -17,6 +17,8 @@ public class IndexModel(BudgetRepository repo) : PageModel
     [BindProperty] public List<ActualRow> Rows { get; set; } = [];
 
     public YearMonth Month { get; private set; }
+    public string NameA { get; private set; } = "A";
+    public string NameB { get; private set; } = "B";
     public IReadOnlyList<Category> Categories { get; private set; } = [];
     public IReadOnlyDictionary<int, decimal> Planned { get; private set; } = new Dictionary<int, decimal>();
     public decimal PlannedTotal => Planned.Values.Sum();
@@ -74,8 +76,10 @@ public class IndexModel(BudgetRepository repo) : PageModel
     {
         Month = MonthParser.TryParse(MonthText, out var m) ? m : new YearMonth(DateTime.Today.Year, DateTime.Today.Month);
         Categories = (await repo.GetCategoriesAsync()).OrderBy(c => c.Id).ToList();
+        (NameA, NameB) = await MemberNames.LoadAsync(repo);
         var data = await repo.LoadAsync();
-        Planned = BudgetCalculator.ForMonth(data, Month).Lines.ToDictionary(l => l.CategoryId, l => l.Planned);
+        // What a real amount replaces: the common account's recurring and exceptional expenses of the category.
+        Planned = BudgetCalculator.ForMonth(data, Month).Lines.ToDictionary(l => l.CategoryId, l => l.Planned + l.Exceptional);
         var real = data.Actuals.Where(a => a.Month == Month).ToList();
         RealTotal = real.Count == 0 ? null : real.Sum(a => a.Amount);
         return data;

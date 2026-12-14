@@ -1,10 +1,17 @@
 @page
 @model BudgetFoyer.Web.Pages.Actuals.IndexModel
 @{
-    ViewData["Title"] = "Totaux réels";
+    ViewData["Title"] = "Totaux réels — compte commun";
 }
 
-<h1 class="bf-page-title mb-3">Totaux réels</h1>
+<h1 class="bf-page-title mb-3">Totaux réels — compte commun</h1>
+
+<div class="bf-banner mb-3">
+    Saisissez ici, par catégorie, ce qui a réellement été dépensé sur le <strong>compte commun</strong> ce mois-ci.
+    Le montant réel remplace alors le prévu (dépenses habituelles et exceptionnelles du compte commun) dans le budget,
+    le solde du compte commun et le prévisionnel.
+    Les comptes de @Model.NameA et de @Model.NameB ne sont pas concernés : leurs dépenses restent celles prévues.
+</div>
 
 <p class="d-flex align-items-center gap-3">
     <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
@@ -16,7 +23,7 @@
 <form method="post" asp-route-month="@Model.Month">
     <div asp-validation-summary="All" class="text-danger"></div>
     <table class="table align-middle bf-sortable">
-        <thead><tr><th>Catégorie</th><th class="text-end">Prévu (habituelles)</th><th>Réel (facultatif)</th></tr></thead>
+        <thead><tr><th>Catégorie</th><th class="text-end">Prévu sur le compte commun</th><th>Réel (facultatif)</th></tr></thead>
         <tbody>
         @for (var i = 0; i < Model.Rows.Count; i++)
         {

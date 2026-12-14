@@ -198,4 +198,28 @@ public class TotalsTests
         Assert.Matches("<table class=\"[^\"]*\\bbf-sortable\\b", html);
         Assert.Contains("/js/site.js", html);
     }
+
+    [Fact]
+    public async Task Actuals_IsAboutTheCommonAccount_PlannedIncludesCommonExceptionalOnly()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var cat = await CategoryAsync(f);
+        await SeedAsync(f, async r =>
+        {
+            await r.AddAsync(new RecurringExpense { Label = "Courses", CategoryId = cat, Amount = 600, Start = Now });
+            await r.AddAsync(new ExceptionalExpense { Label = "Frigo", CategoryId = cat, Amount = 450, Month = Now });
+            await r.AddAsync(new RecurringExpense { Label = "Perso", CategoryId = cat, Amount = 70, Start = Now, Account = Account.A });
+            await r.AddAsync(new ExceptionalExpense { Label = "Perso foyer", CategoryId = cat, Amount = 30, Month = Now, Account = Account.B, IsHousehold = true });
+        });
+
+        var html = await GetAsync(c, "/Actuals?month=" + Now);
+        var text = Plain(html);
+
+        Assert.Contains("<h1 class=\"bf-page-title mb-3\">Totaux réels — compte commun</h1>", html);
+        Assert.Contains("<title>Totaux réels — compte commun", WebUtility.HtmlDecode(html));
+        Assert.Contains("Les comptes de Alice et de Bob ne sont pas concernés", text);
+        Assert.Contains("Prévu sur le compte commun", text);
+        Assert.Contains("Total " + N(1050m), Foot(html));
+    }
 }
