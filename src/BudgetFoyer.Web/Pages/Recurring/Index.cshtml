@@ -13,6 +13,15 @@
     var personal = Model.Tab != BudgetFoyer.Core.Account.Common;
     var tabRoute = Model.Tab.ToString();
 }
+<div class="bf-banner mb-3">
+    Les dépenses habituelles sont celles qui reviennent régulièrement : loyer, prêt, abonnements, assurances…
+    <ul class="mb-0 mt-1">
+        <li><strong>Période</strong> : tous les combien de mois la dépense revient. <strong>Équivalent mensuel</strong> : le montant ramené au mois (ex. 120 € par an = 10 € par mois) ; c'est lui qui est compté chaque mois dans le budget.</li>
+        <li><strong>Début</strong> et <strong>Fin</strong> : les mois où la dépense commence et s'arrête (« Sans fin » si elle continue).</li>
+        <li>Une dépense ponctuelle va plutôt dans les dépenses exceptionnelles.</li>
+    </ul>
+</div>
+
 <p>
     <a asp-page="Edit" asp-route-account="@tabRoute" class="btn btn-primary">Ajouter une dépense</a>
     <a asp-page="Import" asp-page-handler="Template" class="btn btn-outline-secondary">Télécharger le modèle Excel</a>
@@ -30,13 +39,18 @@
 }
 </ul>
 
+@{
+    var tabNote = personal
+        ? $"Dépenses payées depuis le compte de {(Model.Tab == BudgetFoyer.Core.Account.A ? Model.NameA : Model.NameB)}. « Dépense du foyer » = Oui : la dépense est comptée dans les dépenses du foyer et partagée entre vous par un remboursement (visible sur l'accueil)."
+        : "Dépenses payées par le compte commun, financées par les contributions.";
+}
 @if (Model.Items.Count == 0)
 {
-    <div class="bf-card bf-tab-panel"><p class="bf-muted mb-0">Aucune dépense habituelle sur ce compte.</p></div>
+    <div class="bf-card bf-tab-panel"><p class="small bf-muted">@tabNote</p><p class="bf-muted mb-0">Aucune dépense habituelle sur ce compte.</p></div>
 }
 else
 {
-    <div class="bf-card bf-tab-panel"><div class="table-responsive">
+    <div class="bf-card bf-tab-panel"><p class="small bf-muted">@tabNote</p><div class="table-responsive">
     <table class="table align-middle bf-sortable">
         <thead>
             <tr><th>Libellé</th><th>Catégorie</th>@if (personal) {<th>Dépense du foyer</th>}<th class="text-end">Montant</th><th>Période</th><th class="text-end">Équivalent mensuel</th><th>Début</th><th>Fin</th><th></th></tr>
@@ -55,7 +69,7 @@ else
                 <td data-sort="@r.PeriodMonths">@Fr.PeriodLabel(r.PeriodMonths)</td>
                 <td class="text-end">@Fr.Money(r.MonthlyEquivalent)</td>
                 <td class="text-nowrap">@r.Start</td>
-                <td class="text-nowrap">@(r.End?.ToString() ?? "")</td>
+                <td class="text-nowrap">@(r.End?.ToString() ?? "Sans fin")</td>
                 <td class="text-nowrap">
                     <a asp-page="Edit" asp-route-id="@r.Id" class="btn btn-sm btn-outline-secondary">Modifier</a>
                     <form method="post" asp-page-handler="Delete" asp-route-id="@r.Id" asp-route-account="@tabRoute" class="d-inline" onsubmit="return confirm('Supprimer cette dépense ?');">

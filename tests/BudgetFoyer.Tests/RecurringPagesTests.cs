@@ -352,4 +352,21 @@ public class RecurringPagesTests
         Assert.Matches("<option value=\"1\" selected[^>]*>Bob</option>", edit);
         Assert.Contains("href=\"/Incomes?member=B\"", edit);
     }
+
+    [Fact]
+    public async Task Page_IsExplained()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", Recurring("Piscine", "120", "12", start: DateTime.Today.ToString("yyyy-MM")));
+        var common = WebUtility.HtmlDecode(await c.GetStringAsync("/Recurring"));
+        Assert.Contains("bf-banner", common);
+        Assert.Contains("reviennent régulièrement", common);
+        Assert.Contains("ramené au mois", common);
+        Assert.Contains("payées par le compte commun", common);
+        Assert.Contains("Sans fin", common);
+        var a = WebUtility.HtmlDecode(await c.GetStringAsync("/Recurring?account=A"));
+        Assert.Contains("payées depuis le compte de Alice", a);
+        Assert.Contains("comptée dans les dépenses du foyer", a);
+    }
 }
