@@ -38,7 +38,7 @@ public class AccountPagesTests
         Assert.Contains("Contribution de Alice", html);
         Assert.Contains("Versement exceptionnel de Alice", html);
         Assert.Contains("Contribution de Bob", html);
-        Assert.Contains("Solde fin", html);
+        Assert.Contains("Solde en fin de mois", html);
         Assert.Contains(Fr.Money(2000m), html);
     }
 
@@ -86,7 +86,7 @@ public class AccountPagesTests
         Assert.Equal(-250.50m, data.Openings!.Single(o => o.Account == Account.A).Balance);
 
         var html = await GetAsync(c, r.Headers.Location!.ToString());
-        Assert.Contains("Solde début", html);
+        Assert.Contains("Solde en début de mois", html);
         Assert.Contains(Fr.Money(-250.50m), html);
     }
 
@@ -148,5 +148,49 @@ public class AccountPagesTests
         var c = await f.CreateClientWithProfilesAsync();
         var html = await GetAsync(c, "/Comptes?account=A&month=" + M);
         Assert.DoesNotContain("Solde calculé à partir de 0", html);
+    }
+
+    private static string Plain(string html) =>
+        System.Text.RegularExpressions.Regex.Replace(System.Text.RegularExpressions.Regex.Replace(html, "<[^>]+>", " "), @"\s+", " ").Replace('\u202f', ' ').Replace('\u00a0', ' ');
+
+    [Fact]
+    public async Task CommonPage_IsExplained()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        await SeedAsync(f, async r =>
+        {
+            await r.AddAsync(new Contribution { Member = Member.A, Month = M, Planned = 1000, Extra = 200 });
+            await r.AddAsync(new Contribution { Member = Member.B, Month = M, Planned = 800 });
+        });
+        var text = Plain(await GetAsync(c, "/Comptes?account=Common&month=" + M));
+        Assert.Contains("Le compte commun reçoit les contributions de Alice et Bob", text);
+        Assert.Contains("Entrées (argent qui arrive sur le compte)", text);
+        Assert.Contains("Sorties (argent qui quitte le compte)", text);
+        Assert.Contains("Total des entrées " + Plain(Fr.Money(2000m)), text);
+        Assert.Contains("Total des sorties", text);
+        Assert.Contains("Aucune sortie ce mois-ci", text);
+        Assert.Contains("le solde réel du compte au début d'un mois", text);
+    }
+
+    [Fact]
+    public async Task PersonalPage_IsExplained()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        await SeedAsync(f, r => r.AddAsync(new Contribution { Member = Member.A, Month = M, Planned = 1000 }));
+        var text = Plain(await GetAsync(c, "/Comptes?account=A&month=" + M));
+        Assert.Contains("Le compte de Alice reçoit ses revenus", text);
+        Assert.Contains("sa contribution au compte commun", text);
+    }
+
+    [Fact]
+    public async Task FutureMonth_SaysPlanned()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        await SeedAsync(f, r => r.AddAsync(new Contribution { Member = Member.A, Month = M, Planned = 1000 }));
+        Assert.Contains("Mois à venir", Plain(await GetAsync(c, "/Comptes?account=Common&month=" + M.AddMonths(2))));
+        Assert.DoesNotContain("Mois à venir", Plain(await GetAsync(c, "/Comptes?account=Common&month=" + M)));
     }
 }

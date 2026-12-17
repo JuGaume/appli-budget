@@ -21,6 +21,8 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public YearMonth? NoOpeningSince { get; private set; }
     public string? Error { get; private set; }
 
+    public bool IsFuture => Month > CurrentMonth.Resolve(null);
+
     public string Title => Account == Account.Common ? "Compte commun" : $"Compte de {AccountNames.Label(Account, NameA, NameB)}";
 
     public string Describe(AccountLine l)

@@ -8,11 +8,28 @@
 
 <h1 class="bf-page-title mb-3"><span class="d-inline-block rounded-circle me-2 align-middle" style="width:14px;height:14px;background:@ChartPalette.ForAccount(Model.Account)"></span>@Model.Title</h1>
 
+<div class="bf-banner mb-3">
+@if (Model.Account == BudgetFoyer.Core.Account.Common)
+{
+    <text>Le compte commun reçoit les contributions de @Model.NameA et @Model.NameB (et leurs versements exceptionnels) et paie les dépenses du compte commun : habituelles et exceptionnelles, ou le total réel s'il a été saisi.</text>
+}
+else
+{
+    var who = Model.Account == BudgetFoyer.Core.Account.A ? Model.NameA : Model.NameB;
+    <text>Le compte de @who reçoit ses revenus et paie ses dépenses personnelles ainsi que sa contribution au compte commun (et ses versements exceptionnels). Il reçoit ou verse aussi les remboursements entre vous, visibles sur l'accueil.</text>
+}
+</div>
+
 <p class="d-flex flex-wrap align-items-center gap-3">
     <a asp-page="Index" asp-route-account="@acc" asp-route-month="@Model.Month.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
     <strong>@Model.Month</strong>
     <a asp-page="Index" asp-route-account="@acc" asp-route-month="@Model.Month.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Mois suivant &raquo;</a>
 </p>
+
+@if (Model.IsFuture)
+{
+    <p class="small bf-muted">Mois à venir : calculé avec les montants prévus (pour les contributions, la dernière contribution prévue).</p>
+}
 
 @if (Model.NoOpeningSince is not null)
 {
@@ -22,9 +39,9 @@
 @if (Model.Data is { } d)
 {
     <div class="bf-card mb-4">
-    <p class="fs-5">Solde début : <strong>@Fr.Money(d.Opening)</strong></p>
+    <p class="fs-5">Solde en début de mois : <strong>@Fr.Money(d.Opening)</strong></p>
 
-    <h2 class="bf-card-title">Entrées</h2>
+    <h2 class="bf-card-title">Entrées <span class="bf-muted fw-normal" style="font-size:13px">(argent qui arrive sur le compte)</span></h2>
     <div class="table-responsive">
         <table class="table align-middle">
             <tbody>
@@ -32,11 +49,16 @@
             {
                 <tr><td>@Model.Describe(l)</td><td class="text-end">@Fr.Money(l.Amount)</td></tr>
             }
+            @if (d.In.Count == 0)
+            {
+                <tr><td colspan="2" class="bf-muted">Aucune entrée ce mois-ci</td></tr>
+            }
             </tbody>
+            <tfoot><tr><th>Total des entrées</th><th class="text-end">@Fr.Money(d.In.Sum(l => l.Amount))</th></tr></tfoot>
         </table>
     </div>
 
-    <h2 class="bf-card-title">Sorties</h2>
+    <h2 class="bf-card-title">Sorties <span class="bf-muted fw-normal" style="font-size:13px">(argent qui quitte le compte)</span></h2>
     <div class="table-responsive">
         <table class="table align-middle">
             <tbody>
@@ -44,11 +66,16 @@
             {
                 <tr><td>@Model.Describe(l)</td><td class="text-end">@Fr.Money(l.Amount)</td></tr>
             }
+            @if (d.Out.Count == 0)
+            {
+                <tr><td colspan="2" class="bf-muted">Aucune sortie ce mois-ci</td></tr>
+            }
             </tbody>
+            <tfoot><tr><th>Total des sorties</th><th class="text-end">@Fr.Money(d.Out.Sum(l => l.Amount))</th></tr></tfoot>
         </table>
     </div>
 
-    <p class="fs-5 mb-0">Solde fin : <strong>@Fr.Money(d.Closing)</strong></p>
+    <p class="fs-5 mb-0">Solde en fin de mois : <strong>@Fr.Money(d.Closing)</strong></p>
     </div>
 }
 else
@@ -58,6 +85,7 @@ else
 
 <div class="bf-card">
 <h2 class="bf-card-title">Solde de départ</h2>
+<p class="small bf-muted">C'est le solde réel du compte au début d'un mois (lu sur votre relevé bancaire). Les mois suivants sont calculés à partir de lui.</p>
 @if (Model.Error is { } err)
 {
     <div class="alert alert-danger">@err</div>
