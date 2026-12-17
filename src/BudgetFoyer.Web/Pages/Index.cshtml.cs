@@ -27,8 +27,6 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public decimal Remaining => Balance;
 
     public string MonthTitle => MonthLabel(Month, withYear: true);
-    public string PreviousLabel => MonthLabel(Month.AddMonths(-1), withYear: false);
-    public string NextLabel => MonthLabel(Month.AddMonths(1), withYear: false);
 
     private static string MonthLabel(YearMonth m, bool withYear)
     {

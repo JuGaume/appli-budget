@@ -11,8 +11,8 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
     <h1 class="bf-page-title mb-0">@Model.MonthTitle</h1>
     <div class="d-flex gap-2">
-        <a id="home-prev" href="@prevUrl" hx-get="@prevUrl" hx-select="#home-content" hx-target="#home-content" hx-swap="outerHTML" hx-push-url="true" class="btn btn-sm btn-outline-secondary">&larr; @Model.PreviousLabel</a>
-        <a id="home-next" href="@nextUrl" hx-get="@nextUrl" hx-select="#home-content" hx-target="#home-content" hx-swap="outerHTML" hx-push-url="true" class="btn btn-sm btn-outline-secondary">@Model.NextLabel &rarr;</a>
+        <a id="home-prev" href="@prevUrl" hx-get="@prevUrl" hx-select="#home-content" hx-target="#home-content" hx-swap="outerHTML" hx-push-url="true" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
+        <a id="home-next" href="@nextUrl" hx-get="@nextUrl" hx-select="#home-content" hx-target="#home-content" hx-swap="outerHTML" hx-push-url="true" class="btn btn-sm btn-outline-secondary">Mois suivant &raquo;</a>
     </div>
 </div>
 
@@ -23,7 +23,7 @@
     <div class="col-12 col-md-4">
         <a asp-page="/Comptes/Index" asp-route-account="@card.Key" asp-route-month="@Model.Month" class="bf-card d-block text-decoration-none h-100" style="color:inherit;border-top:4px solid @card.Color">
             <div class="bf-muted" style="font-size:13px">@card.Title</div>
-            <div style="font-size:30px;font-weight:700">@(card.Closing is { } v ? Fr.Money(v) + (card.NoOpening ? " *" : "") : "—")</div>
+            <div class="@(card.Closing < 0 ? "bf-down" : "")" style="font-size:30px;font-weight:700">@(card.Closing is { } v ? Fr.Money(v) + (card.NoOpening ? " *" : "") : "—")</div>
             @if (card.Variation is { } d)
             {
                 <div class="@(d >= 0 ? "bf-up" : "bf-down")" style="font-size:13px">@(d >= 0 ? "+" : "−") @Fr.Money(Math.Abs(d)) ce mois</div>
@@ -106,7 +106,7 @@
         <tfoot>
             <tr><th colspan="5">Revenus</th><th class="text-end">@Fr.Money(Model.Budget.TotalIncome)</th></tr>
             <tr><th colspan="5">Dépenses du foyer</th><th class="text-end">@Fr.Money(Model.Budget.TotalExpenses)</th></tr>
-            <tr><th colspan="5">Reste du mois</th><th class="text-end">@Fr.Money(Model.Balance)</th></tr>
+            <tr><th colspan="5">Reste du mois</th><th class="text-end@(Model.Balance < 0 ? " bf-down" : "")">@Fr.Money(Model.Balance)</th></tr>
         </tfoot>
     </table>
 </div>

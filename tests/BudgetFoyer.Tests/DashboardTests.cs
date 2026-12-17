@@ -377,4 +377,24 @@ public class DashboardTests
         Assert.Contains("Contributions au compte commun", text);
         Assert.Contains("Totaux réels (commun)", text);
     }
+
+    [Fact]
+    public async Task Dashboard_NavigationAndNegativesMatchOtherPages()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            await repo.SeedCategoriesAsync();
+            var cat = (await repo.GetCategoriesAsync()).First().Id;
+            await repo.AddAsync(new RecurringExpense { Label = "Loyer", CategoryId = cat, Amount = 800, Start = Today });
+        }
+        var html = await GetAsync(c, "/?month=" + Today);
+        var text = Plain(html);
+        Assert.Contains("« Mois précédent", text);
+        Assert.Contains("Mois suivant »", text);
+        Assert.Matches("font-size:30px;font-weight:700\" class=\"bf-down\"|class=\"bf-down\" style=\"font-size:30px", html);
+        Assert.Matches("<th class=\"text-end bf-down\">[^<]*800", html);
+    }
 }
