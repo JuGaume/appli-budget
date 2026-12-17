@@ -10,6 +10,15 @@
     var personal = Model.Tab != BudgetFoyer.Core.Account.Common;
     var tabRoute = Model.Tab.ToString();
 }
+<div class="bf-banner mb-3">
+    Les dépenses exceptionnelles sont celles qui n'arrivent qu'une seule fois : réparation, vacances, cadeau, gros achat…
+    <ul class="mb-0 mt-1">
+        <li>Elles comptent uniquement pour le mois affiché. Changez de mois avec les flèches pour en ajouter ou en voir d'autres.</li>
+        <li>Sur le compte commun, si un total réel a été saisi pour une catégorie ce mois-là, il remplace le prévu (habituel + exceptionnel) de cette catégorie.</li>
+        <li>Une dépense qui revient régulièrement va plutôt dans les dépenses habituelles.</li>
+    </ul>
+</div>
+
 <p class="d-flex align-items-center gap-3">
     <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(-1)" asp-route-account="@tabRoute" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
     <strong>@Model.Month</strong>
@@ -17,6 +26,7 @@
 </p>
 
 <div class="bf-card mb-4">
+<h2 class="bf-card-title">Ajouter une dépense en @Model.Month</h2>
 <form method="post" asp-page-handler="Add" asp-route-month="@Model.Month" class="row g-2 align-items-end">
     <div class="col-md-4">
         <label asp-for="Label" class="form-label"></label>
@@ -47,13 +57,18 @@
 }
 </ul>
 
+@{
+    var tabNote = personal
+        ? $"Dépenses payées depuis le compte de {(Model.Tab == BudgetFoyer.Core.Account.A ? Model.NameA : Model.NameB)}. « Dépense du foyer » = Oui : la dépense est comptée dans les dépenses du foyer et partagée entre vous par un remboursement (visible sur l'accueil)."
+        : "Dépenses payées par le compte commun, financées par les contributions.";
+}
 @if (Model.Items.Count == 0)
 {
-    <div class="bf-card bf-tab-panel"><p class="bf-muted mb-0">Aucune dépense exceptionnelle sur ce compte ce mois-ci.</p></div>
+    <div class="bf-card bf-tab-panel"><p class="small bf-muted">@tabNote</p><p class="bf-muted mb-0">Aucune dépense exceptionnelle sur ce compte ce mois-ci.</p></div>
 }
 else
 {
-    <div class="bf-card bf-tab-panel"><div class="table-responsive">
+    <div class="bf-card bf-tab-panel"><p class="small bf-muted">@tabNote</p><div class="table-responsive">
     <table class="table align-middle bf-sortable">
         <thead><tr><th>Libellé</th><th>Catégorie</th>@if (personal) {<th>Dépense du foyer</th>}<th class="text-end">Montant</th><th></th></tr></thead>
         <tbody>
@@ -76,7 +91,7 @@ else
             </tr>
         }
         </tbody>
-        <tfoot><tr><th colspan="@(personal ? 3 : 2)">Total</th><th class="text-end">@Fr.Money(Model.Total)</th><th></th></tr></tfoot>
+        <tfoot><tr><th colspan="@(personal ? 3 : 2)">Total du mois</th><th class="text-end">@Fr.Money(Model.Total)</th><th></th></tr></tfoot>
     </table>
     </div></div>
 }

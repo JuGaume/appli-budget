@@ -235,4 +235,28 @@ public class ExceptionalPagesTests
         Assert.Contains("Compte inconnu.", WebUtility.HtmlDecode(await r.Content.ReadAsStringAsync()));
         Assert.Empty((await LoadAsync(f)).Exceptional);
     }
+
+    [Fact]
+    public async Task Page_IsExplained()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var now = new YearMonth(DateTime.Today.Year, DateTime.Today.Month);
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            var cat = (await repo.GetCategoriesAsync()).First().Id;
+            await repo.AddAsync(new ExceptionalExpense { Label = "Frigo", CategoryId = cat, Amount = 450, Month = now });
+        }
+        var common = System.Net.WebUtility.HtmlDecode(await c.GetStringAsync("/Exceptional?month=" + now));
+        Assert.Contains("bf-banner", common);
+        Assert.Contains("une seule fois", common);
+        Assert.Contains("total réel", common);
+        Assert.Contains("Ajouter une dépense en " + now, common);
+        Assert.Contains("Dépenses payées par le compte commun", common);
+        Assert.Contains("Total du mois", common);
+        var a = System.Net.WebUtility.HtmlDecode(await c.GetStringAsync("/Exceptional?account=A&month=" + now));
+        Assert.Contains("payées depuis le compte de Alice", a);
+        Assert.Contains("comptée dans les dépenses du foyer", a);
+    }
 }
