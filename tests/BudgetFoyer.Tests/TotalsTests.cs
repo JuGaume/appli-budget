@@ -86,7 +86,7 @@ public class TotalsTests
 
         var foot = Foot(await GetAsync(c, "/Actuals?month=" + Now));
 
-        Assert.Contains("Total " + N(800m) + " " + N(750m), foot);
+        Assert.Contains("Total du mois " + N(800m) + " " + N(750m) + " − " + N(50m), foot);
     }
 
     [Fact]
@@ -220,7 +220,7 @@ public class TotalsTests
         Assert.Contains("<title>Totaux réels — compte commun", WebUtility.HtmlDecode(html));
         Assert.Contains("Les comptes de Alice et de Bob ne sont pas concernés", text);
         Assert.Contains("Prévu sur le compte commun", text);
-        Assert.Contains("Total " + N(1050m), Foot(html));
+        Assert.Contains("Total du mois " + N(1050m), Foot(html));
     }
 
     [Fact]
@@ -237,5 +237,28 @@ public class TotalsTests
         Assert.Contains("versé chaque mois par Alice et Bob depuis leur compte vers le compte commun", text);
         Assert.Contains("l'écart est rééquilibré par un remboursement", text);
         Assert.Contains("n'entre pas dans le partage", text);
+    }
+
+    [Fact]
+    public async Task Actuals_ShowsGapAndExplainsIt()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var cat = await CategoryAsync(f);
+        await SeedAsync(f, async r =>
+        {
+            await r.AddAsync(new RecurringExpense { Label = "Loyer", CategoryId = cat, Amount = 800, Start = Now });
+            await r.AddAsync(new CategoryActual { CategoryId = cat, Month = Now, Amount = 850 });
+        });
+
+        var html = await GetAsync(c, "/Actuals?month=" + Now);
+        var text = Plain(html);
+
+        Assert.Contains("Écart", text);
+        Assert.Contains("+ " + N(50m), text);
+        Assert.Contains("bf-down", html);
+        Assert.Contains("en fin de mois", text);
+        Assert.Contains("Un montant vide", text);
+        Assert.Contains("Écart = réel − prévu", text);
     }
 }

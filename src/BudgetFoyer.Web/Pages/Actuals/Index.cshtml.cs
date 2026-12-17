@@ -24,6 +24,10 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public decimal PlannedTotal => Planned.Values.Sum();
     /// <summary>Sum of the saved real amounts of the month; null when none is entered.</summary>
     public decimal? RealTotal { get; private set; }
+    public IReadOnlyDictionary<int, decimal> Real { get; private set; } = new Dictionary<int, decimal>();
+
+    /// <summary>Real minus planned, summed over the categories that have a real amount; null when none.</summary>
+    public decimal? GapTotal => Real.Count == 0 ? null : Real.Sum(r => r.Value - Planned.GetValueOrDefault(r.Key));
 
     public async Task OnGetAsync()
     {
@@ -82,6 +86,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
         Planned = BudgetCalculator.ForMonth(data, Month).Lines.ToDictionary(l => l.CategoryId, l => l.Planned + l.Exceptional);
         var real = data.Actuals.Where(a => a.Month == Month).ToList();
         RealTotal = real.Count == 0 ? null : real.Sum(a => a.Amount);
+        Real = real.GroupBy(a => a.CategoryId).ToDictionary(g => g.Key, g => g.Sum(a => a.Amount));
         return data;
     }
 }
