@@ -9,20 +9,20 @@
 <div class="bf-banner mb-3">
     Une contribution, c'est ce qui est versé chaque mois par @Model.NameA et @Model.NameB depuis leur compte vers le compte commun.
     <ul class="mb-0 mt-1">
-        <li><strong>Prévu</strong> : le virement habituel. <strong>Réel</strong> : à remplir seulement si le montant versé a été différent.</li>
+        <li><strong>Prévu</strong> : le virement habituel ; pour un mois à venir, il reprend la dernière contribution prévue. <strong>Réel</strong> : à remplir seulement si le montant versé a été différent (vide = le prévu est utilisé).</li>
         <li>Si l'un verse plus que l'autre, l'écart est rééquilibré par un remboursement entre vous (visible sur l'accueil).</li>
         <li><strong>Versement exceptionnel</strong> : un apport ponctuel en plus ; il alimente le compte commun mais n'entre pas dans le partage (pas de remboursement).</li>
     </ul>
 </div>
 
-<div class="bf-card mb-4">
-<form method="get" class="row g-2 align-items-end">
-    <div class="col-auto">
-        <label for="month" class="form-label">Mois</label>
-        <input id="month" name="month" type="month" value="@Model.Month" class="form-control" />
-    </div>
-    <div class="col-auto"><button type="submit" class="btn btn-outline-secondary">Afficher</button></div>
-</form>
+<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+    <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
+    <form method="get" class="d-flex align-items-center gap-2">
+        <label for="month" class="visually-hidden">Mois</label>
+        <input id="month" name="month" type="month" value="@Model.Month" class="form-control form-control-sm" onchange="this.form.submit()" />
+        <noscript><button type="submit" class="btn btn-sm btn-outline-secondary">Afficher</button></noscript>
+    </form>
+    <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Mois suivant &raquo;</a>
 </div>
 
 @{
@@ -56,31 +56,30 @@
 <form method="post" asp-route-month="@Model.Month">
     <div asp-validation-summary="All" class="text-danger"></div>
     <table class="table align-middle bf-sortable">
-        <thead><tr><th>Membre</th><th>Prévu</th><th>Réel (facultatif)</th><th>Versement exceptionnel (hors partage)</th></tr></thead>
+        <thead><tr><th>Personne</th><th class="text-end">Prévu</th><th class="text-end">Réel (facultatif)</th><th class="text-end">Versement exceptionnel (hors partage)</th></tr></thead>
         <tbody>
             <tr>
                 <td>@Model.NameA</td>
-                <td><input asp-for="PlannedA" class="form-control" inputmode="decimal" /></td>
-                <td><input asp-for="ActualA" class="form-control" inputmode="decimal" /></td>
-                <td><input asp-for="ExtraA" class="form-control" inputmode="decimal" aria-label="Versement exceptionnel (hors partage) de @Model.NameA" /></td>
+                <td><input asp-for="PlannedA" class="form-control text-end" inputmode="decimal" /></td>
+                <td><input asp-for="ActualA" class="form-control text-end" inputmode="decimal" /></td>
+                <td><input asp-for="ExtraA" class="form-control text-end" inputmode="decimal" aria-label="Versement exceptionnel (hors partage) de @Model.NameA" /></td>
             </tr>
             <tr>
                 <td>@Model.NameB</td>
-                <td><input asp-for="PlannedB" class="form-control" inputmode="decimal" /></td>
-                <td><input asp-for="ActualB" class="form-control" inputmode="decimal" /></td>
-                <td><input asp-for="ExtraB" class="form-control" inputmode="decimal" aria-label="Versement exceptionnel (hors partage) de @Model.NameB" /></td>
+                <td><input asp-for="PlannedB" class="form-control text-end" inputmode="decimal" /></td>
+                <td><input asp-for="ActualB" class="form-control text-end" inputmode="decimal" /></td>
+                <td><input asp-for="ExtraB" class="form-control text-end" inputmode="decimal" aria-label="Versement exceptionnel (hors partage) de @Model.NameB" /></td>
             </tr>
         </tbody>
         <tfoot>
             <tr>
-                <th>Total</th>
-                <th>@(IndexModel.SumOf(Model.PlannedA, Model.PlannedB) is { } tp ? Fr.Money(tp) : "—")</th>
-                <th>@(IndexModel.SumOf(Model.ActualA, Model.ActualB) is { } ta ? Fr.Money(ta) : "—")</th>
-                <th>@(IndexModel.SumOf(Model.ExtraA, Model.ExtraB) is { } te ? Fr.Money(te) : "—")</th>
+                <th>Total du mois</th>
+                <th class="text-end">@(IndexModel.SumOf(Model.PlannedA, Model.PlannedB) is { } tp ? Fr.Money(tp) : "—")</th>
+                <th class="text-end">@(IndexModel.SumOf(Model.ActualA, Model.ActualB) is { } ta ? Fr.Money(ta) : "—")</th>
+                <th class="text-end">@(IndexModel.SumOf(Model.ExtraA, Model.ExtraB) is { } te ? Fr.Money(te) : "—")</th>
             </tr>
         </tfoot>
     </table>
-    <p class="bf-muted">Si le montant réel est vide, le montant prévu est utilisé.</p>
     <button type="submit" class="btn btn-primary">Enregistrer</button>
 </form>
 </div>

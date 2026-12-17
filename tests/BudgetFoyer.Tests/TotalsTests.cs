@@ -158,7 +158,7 @@ public class TotalsTests
 
         var foot = Foot(await GetAsync(c, "/Contributions?month=" + Now));
 
-        Assert.Equal("Total " + N(1680.5m) + " " + N(900m) + " " + N(100m), foot);
+        Assert.Equal("Total du mois " + N(1680.5m) + " " + N(900m) + " " + N(100m), foot);
     }
 
     [Fact]
@@ -169,7 +169,7 @@ public class TotalsTests
 
         var foot = Foot(await GetAsync(c, "/Contributions?month=" + Now));
 
-        Assert.Equal("Total " + N(0m) + " — —", foot);
+        Assert.Equal("Total du mois " + N(0m) + " — —", foot);
     }
 
     [Theory]
@@ -263,5 +263,23 @@ public class TotalsTests
         Assert.Contains("value=\"850\"", html);
         var tfoot = Regex.Match(html, "<tfoot>(.*?)</tfoot>", RegexOptions.Singleline).Groups[1].Value;
         Assert.Equal(3, Regex.Matches(tfoot, "<th class=\"text-end[^\"]*\">").Count);
+    }
+
+    [Fact]
+    public async Task Contributions_NavigationAndLabelsMatchOtherPages()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+
+        var html = WebUtility.HtmlDecode(await GetAsync(c, "/Contributions?month=" + Now));
+        var text = Plain(html);
+
+        Assert.Contains("Mois précédent", text);
+        Assert.Contains("Mois suivant", text);
+        Assert.Contains("/Contributions?month=" + Now.AddMonths(1), html);
+        Assert.Contains("<th>Personne</th>", html);
+        Assert.DoesNotContain(">Membre<", html);
+        Assert.Contains("la dernière contribution prévue", text);
+        Assert.DoesNotContain("Si le montant réel est vide", text);
     }
 }
