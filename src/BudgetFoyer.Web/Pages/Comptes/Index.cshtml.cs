@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace BudgetFoyer.Web.Pages.Comptes;
 
+public record AccountMonthTab(Account Account, string Title, decimal? Closing);
+
 public class IndexModel(BudgetRepository repo) : PageModel
 {
     [BindProperty(SupportsGet = true, Name = "account")] public string? AccountText { get; set; }
@@ -20,6 +22,10 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public AccountMonth? Data { get; private set; }
     public YearMonth? NoOpeningSince { get; private set; }
     public string? Error { get; private set; }
+
+    public IReadOnlyList<AccountMonthTab> Tabs { get; private set; } = [];
+
+    public string MonthLabel => new DateTime(Month.Year, Month.Month, 1).ToString("MMMM yyyy", Fr.Culture);
 
     public bool IsFuture => Month > CurrentMonth.Resolve(null);
 
@@ -81,8 +87,16 @@ public class IndexModel(BudgetRepository repo) : PageModel
         return Page();
     }
 
-    private void SetNote(BudgetData data) =>
+    private void SetNote(BudgetData data)
+    {
+        var current = CurrentMonth.Resolve(null);
+        Tabs = new[] { Account.Common, Account.A, Account.B }
+            .Select(a => new AccountMonthTab(a,
+                a == Account.Common ? "Commun" : AccountNames.Label(a, NameA, NameB),
+                AccountCalculator.ForMonth(data, a, Month, current)?.Closing))
+            .ToList();
         NoOpeningSince = AccountCalculator.HasOpening(data, Account) ? null : AccountCalculator.StartOf(data, Account, CurrentMonth.Resolve(null));
+    }
 
     public string NoOpeningNote => NoOpeningSince is { } m
         ? $"Solde calculé à partir de 0 depuis {new DateTime(m.Year, m.Month, 1).ToString("MMMM yyyy", Fr.Culture)} — saisissez un solde de départ pour un solde exact."

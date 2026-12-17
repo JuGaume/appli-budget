@@ -193,4 +193,23 @@ public class AccountPagesTests
         Assert.Contains("Mois à venir", Plain(await GetAsync(c, "/Comptes?account=Common&month=" + M.AddMonths(2))));
         Assert.DoesNotContain("Mois à venir", Plain(await GetAsync(c, "/Comptes?account=Common&month=" + M)));
     }
+
+    [Fact]
+    public async Task AccountPage_HasTabsMonthLabelAndRedNegatives()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        await SeedAsync(f, r => r.AddAsync(new RecurringExpense { Label = "Loyer", CategoryId = 1, Amount = 800, Start = M }));
+        var html = await GetAsync(c, "/Comptes?account=A&month=" + M);
+        var text = Plain(html);
+
+        Assert.Contains("bf-tabs", html);
+        Assert.Contains("href=\"/Comptes?account=Common&month=" + M + "\"", html);
+        Assert.Contains("href=\"/Comptes?account=B&month=" + M + "\"", html);
+        Assert.Contains("Commun · " + Plain(Fr.Money(-800m)), text);
+        Assert.Contains(new DateTime(M.Year, M.Month, 1).ToString("MMMM yyyy", Fr.Culture), text);
+
+        var common = await GetAsync(c, "/Comptes?account=Common&month=" + M);
+        Assert.Matches("Solde en fin de mois : <strong class=\"bf-down\">", common);
+    }
 }

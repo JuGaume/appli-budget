@@ -22,7 +22,7 @@ else
 
 <p class="d-flex flex-wrap align-items-center gap-3">
     <a asp-page="Index" asp-route-account="@acc" asp-route-month="@Model.Month.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
-    <strong>@Model.Month</strong>
+    <strong>@Model.MonthLabel</strong>
     <a asp-page="Index" asp-route-account="@acc" asp-route-month="@Model.Month.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Mois suivant &raquo;</a>
 </p>
 
@@ -36,10 +36,21 @@ else
     <p class="bf-banner mb-3">@Model.NoOpeningNote</p>
 }
 
+<ul class="nav nav-tabs bf-tabs mb-0">
+@foreach (var t in Model.Tabs)
+{
+    var active = t.Account == Model.Account;
+    <li class="nav-item">
+        <a class="nav-link@(active ? " active" : "")" aria-current="@(active ? "page" : null)"
+           asp-page="Index" asp-route-account="@t.Account" asp-route-month="@Model.Month">@t.Title <span class="small@(t.Closing < 0 ? " bf-down" : " bf-muted")">· @(t.Closing is { } tc ? Fr.Money(tc) : "—")</span></a>
+    </li>
+}
+</ul>
+
 @if (Model.Data is { } d)
 {
-    <div class="bf-card mb-4">
-    <p class="fs-5">Solde en début de mois : <strong>@Fr.Money(d.Opening)</strong></p>
+    <div class="bf-card bf-tab-panel mb-4">
+    <p class="fs-5">Solde en début de mois : <strong class="@(d.Opening < 0 ? "bf-down" : "")">@Fr.Money(d.Opening)</strong></p>
 
     <h2 class="bf-card-title">Entrées <span class="bf-muted fw-normal" style="font-size:13px">(argent qui arrive sur le compte)</span></h2>
     <div class="table-responsive">
@@ -75,12 +86,12 @@ else
         </table>
     </div>
 
-    <p class="fs-5 mb-0">Solde en fin de mois : <strong>@Fr.Money(d.Closing)</strong></p>
+    <p class="fs-5 mb-0">Solde en fin de mois : <strong class="@(d.Closing < 0 ? "bf-down" : "")">@Fr.Money(d.Closing)</strong></p>
     </div>
 }
 else
 {
-    <p class="bf-banner mb-4">Pas encore de solde pour ce mois. Saisissez un solde de départ ci-dessous.</p>
+    <div class="bf-card bf-tab-panel mb-4"><p class="bf-muted mb-0">Pas encore de solde pour ce mois. Saisissez un solde de départ ci-dessous.</p></div>
 }
 
 <div class="bf-card">
