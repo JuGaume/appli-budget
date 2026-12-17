@@ -1,3 +1,4 @@
+using BudgetFoyer.Web;
 using System.Net;
 using BudgetFoyer.Core;
 using BudgetFoyer.Data;
@@ -252,7 +253,8 @@ public class ExceptionalPagesTests
         Assert.Contains("bf-banner", common);
         Assert.Contains("une seule fois", common);
         Assert.Contains("total réel", common);
-        Assert.Contains("Ajouter une dépense en " + now, common);
+        Assert.Contains("Ajouter une dépense en " + Fr.Month(now), common);
+        Assert.Contains("<strong>" + Fr.Month(now) + "</strong>", common);
         Assert.Contains("Dépenses payées par le compte commun", common);
         Assert.Contains("Total du mois", common);
         var a = System.Net.WebUtility.HtmlDecode(await c.GetStringAsync("/Exceptional?account=A&month=" + now));

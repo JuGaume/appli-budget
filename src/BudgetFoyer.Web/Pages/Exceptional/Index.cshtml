@@ -21,13 +21,13 @@
 
 <p class="d-flex align-items-center gap-3">
     <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(-1)" asp-route-account="@tabRoute" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
-    <strong>@Model.Month</strong>
+    <strong>@Fr.Month(Model.Month)</strong>
     <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(1)" asp-route-account="@tabRoute" class="btn btn-sm btn-outline-secondary">Mois suivant &raquo;</a>
 </p>
 
 <div class="bf-card mb-4">
-<h2 class="bf-card-title">Ajouter une dépense en @Model.Month</h2>
-<form method="post" asp-page-handler="Add" asp-route-month="@Model.Month" class="row g-2 align-items-end">
+<h2 class="bf-card-title">Ajouter une dépense en @Fr.Month(Model.Month)</h2>
+<form method="post" asp-page-handler="Add" asp-route-month="@Model.Month" class="row g-2 align-items-start">
     <div class="col-md-4">
         <label asp-for="Label" class="form-label"></label>
         <input asp-for="Label" class="form-control" />
