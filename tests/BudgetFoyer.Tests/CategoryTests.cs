@@ -210,4 +210,27 @@ public class CategoryPagesTests
         Assert.Contains("au moins une catégorie", await Html(r));
         Assert.Single(await CategoriesAsync(f));
     }
+
+    [Fact]
+    public async Task Page_IsExplained()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            var cat = (await repo.GetCategoriesAsync()).First();
+            await repo.AddAsync(new RecurringExpense { Label = "X", CategoryId = cat.Id, Amount = 10, Account = Account.Common, Start = new YearMonth(DateTime.Today.Year, DateTime.Today.Month) });
+        }
+        var html = await Html(await c.GetAsync("/Categories"));
+        Assert.Contains("<title>Catégories de dépenses", html);
+        Assert.Contains("Catégories de dépenses</h1>", html);
+        Assert.Contains("bf-banner", html);
+        Assert.Contains("« Où part l'argent »", html);
+        Assert.Contains("dépenses habituelles, dépenses exceptionnelles et totaux réels", html);
+        Assert.Contains("Saisies rattachées", html);
+        Assert.Contains("1 saisie", html);
+        Assert.Contains("Aucune", html);
+        Assert.DoesNotContain("élément", html);
+    }
 }

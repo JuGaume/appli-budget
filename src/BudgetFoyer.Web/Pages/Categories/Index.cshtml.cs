@@ -52,7 +52,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
         var usage = await repo.CategoryUsageAsync(Id);
         if (usage > 0 && (MoveTo is not { } to || to == Id || categories.All(c => c.Id != to)))
         {
-            Error = $"« {cat.Name} » est utilisée par {usage} élément(s). Choisissez la catégorie qui les recevra avant de la supprimer.";
+            Error = $"« {cat.Name} » est utilisée par {usage} saisie{(usage > 1 ? "s" : "")}. Choisissez la catégorie qui les recevra avant de la supprimer.";
             return await PageAsync();
         }
 
