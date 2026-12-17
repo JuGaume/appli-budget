@@ -12,7 +12,7 @@ public class EditModel(BudgetRepository repo) : PageModel
 
     [BindProperty, Display(Name = "Membre")] public Member Member { get; set; }
     [BindProperty, Display(Name = "Libellé")] public string Label { get; set; } = "";
-    [BindProperty, Display(Name = "Montant mensuel")] public string Amount { get; set; } = "";
+    [BindProperty, Display(Name = "Montant net par mois")] public string Amount { get; set; } = "";
     [BindProperty, Display(Name = "Début")] public string Start { get; set; } = "";
     [BindProperty, Display(Name = "Fin (facultatif)")] public string? End { get; set; }
 

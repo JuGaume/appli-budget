@@ -369,4 +369,27 @@ public class RecurringPagesTests
         Assert.Contains("payées depuis le compte de Alice", a);
         Assert.Contains("comptée dans les dépenses du foyer", a);
     }
+
+    [Fact]
+    public async Task IncomesPage_IsExplained()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            await repo.AddAsync(new Income { Member = Member.B, Label = "Salaire", MonthlyAmount = 2000, Start = new YearMonth(DateTime.Today.Year, DateTime.Today.Month) });
+        }
+        var a = WebUtility.HtmlDecode(await c.GetStringAsync("/Incomes"));
+        Assert.Contains("<title>Revenus du foyer", a);
+        Assert.Contains("bf-banner", a);
+        Assert.Contains("net", a);
+        Assert.Contains("Revenus du foyer", a);
+        Assert.Contains("une prime", a);
+        Assert.Contains("Revenus versés sur le compte de Alice", a);
+        var b = WebUtility.HtmlDecode(await c.GetStringAsync("/Incomes?member=B"));
+        Assert.Contains("Revenus versés sur le compte de Bob", b);
+        Assert.Contains("Sans fin", b);
+        Assert.Contains("Montant net par mois", b);
+    }
 }

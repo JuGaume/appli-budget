@@ -1,10 +1,19 @@
 @page
 @model BudgetFoyer.Web.Pages.Incomes.IndexModel
 @{
-    ViewData["Title"] = "Revenus";
+    ViewData["Title"] = "Revenus du foyer";
 }
 
-<h1 class="bf-page-title mb-3">Revenus</h1>
+<h1 class="bf-page-title mb-3">Revenus du foyer</h1>
+
+<div class="bf-banner mb-3">
+    Les revenus sont l'argent qui arrive chaque mois sur le compte personnel de @Model.NameA et de @Model.NameB : salaire, allocations, loyers perçus…
+    <ul class="mb-0 mt-1">
+        <li><strong>Montant net par mois</strong> : ce qui arrive réellement sur le compte, après impôts et cotisations.</li>
+        <li>Ensemble, ils forment les « Revenus du foyer » de l'accueil et du prévisionnel ; c'est sur ces comptes que sont prélevées les contributions au compte commun.</li>
+        <li>Pour une prime ou un revenu ponctuel, mettez le même mois en <strong>Début</strong> et en <strong>Fin</strong>.</li>
+    </ul>
+</div>
 @{ var tabRoute = Model.Tab.ToString(); }
 <p><a asp-page="Edit" asp-route-member="@tabRoute" class="btn btn-primary">Ajouter un revenu</a></p>
 
@@ -19,16 +28,17 @@
 }
 </ul>
 
+@{ var tabNote = $"Revenus versés sur le compte de {Model.NameOf(Model.Tab)}."; }
 @if (Model.Items.Count == 0)
 {
-    <div class="bf-card bf-tab-panel"><p class="bf-muted mb-0">Aucun revenu pour @Model.NameOf(Model.Tab).</p></div>
+    <div class="bf-card bf-tab-panel"><p class="small bf-muted">@tabNote</p><p class="bf-muted mb-0">Aucun revenu pour @Model.NameOf(Model.Tab).</p></div>
 }
 else
 {
-    <div class="bf-card bf-tab-panel"><div class="table-responsive">
+    <div class="bf-card bf-tab-panel"><p class="small bf-muted">@tabNote</p><div class="table-responsive">
     <table class="table align-middle bf-sortable">
         <thead>
-            <tr><th>Libellé</th><th class="text-end">Montant mensuel</th><th>Début</th><th>Fin</th><th></th></tr>
+            <tr><th>Libellé</th><th class="text-end">Montant net par mois</th><th>Début</th><th>Fin</th><th></th></tr>
         </thead>
         <tbody>
         @foreach (var i in Model.Items)
@@ -37,7 +47,7 @@ else
                 <td>@i.Label</td>
                 <td class="text-end">@Fr.Money(i.MonthlyAmount)</td>
                 <td class="text-nowrap">@i.Start</td>
-                <td class="text-nowrap">@(i.End?.ToString() ?? "")</td>
+                <td class="text-nowrap">@(i.End?.ToString() ?? "Sans fin")</td>
                 <td class="text-nowrap">
                     <a asp-page="Edit" asp-route-id="@i.Id" class="btn btn-sm btn-outline-secondary">Modifier</a>
                     <form method="post" asp-page-handler="Delete" asp-route-id="@i.Id" asp-route-member="@tabRoute" class="d-inline" onsubmit="return confirm('Supprimer ce revenu ?');">
