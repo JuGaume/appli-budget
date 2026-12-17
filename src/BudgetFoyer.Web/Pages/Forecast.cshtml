@@ -2,6 +2,8 @@
 @model ForecastModel
 @{
     ViewData["Title"] = "Prévisionnel du foyer";
+    var fromLabel = new DateTime(Model.From.Year, Model.From.Month, 1).ToString("MMMM yyyy", Fr.Culture);
+    static string Neg(decimal? d) => d < 0 ? " bf-down" : "";
 }
 
 <h1 class="bf-page-title mb-3">Prévisionnel du foyer sur 12 mois</h1>
@@ -17,9 +19,9 @@
 </div>
 
 <p class="d-flex flex-wrap align-items-center gap-3">
-    <a asp-page="Forecast" asp-route-from="@Model.From.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Précédent</a>
-    <strong>À partir de @Model.From</strong>
-    <a asp-page="Forecast" asp-route-from="@Model.From.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Suivant &raquo;</a>
+    <a asp-page="Forecast" asp-route-from="@Model.From.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
+    <strong>12 mois à partir de @fromLabel</strong>
+    <a asp-page="Forecast" asp-route-from="@Model.From.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Mois suivant &raquo;</a>
 </p>
 
 <div class="bf-card mb-4">
@@ -48,11 +50,11 @@
                 <td>@r.Month</td>
                 <td class="text-end">@Fr.Money(r.Income)</td>
                 <td class="text-end">@Fr.Money(r.Expenses)</td>
-                <td class="text-end">@Fr.Money(r.Net)</td>
-                <td class="text-end">@Fr.Money(r.Cumulative)</td>
-                <td class="text-end">@(r.BalanceCommon is { } bc ? Fr.Money(bc) + (Model.NoOpeningCommon ? " *" : "") : "—")</td>
-                <td class="text-end">@(r.BalanceA is { } ba ? Fr.Money(ba) + (Model.NoOpeningA ? " *" : "") : "—")</td>
-                <td class="text-end">@(r.BalanceB is { } bb ? Fr.Money(bb) + (Model.NoOpeningB ? " *" : "") : "—")</td>
+                <td class="text-end@(Neg(r.Net))">@Fr.Money(r.Net)</td>
+                <td class="text-end@(Neg(r.Cumulative))">@Fr.Money(r.Cumulative)</td>
+                <td class="text-end@(Neg(r.BalanceCommon))">@(r.BalanceCommon is { } bc ? Fr.Money(bc) + (Model.NoOpeningCommon ? " *" : "") : "—")</td>
+                <td class="text-end@(Neg(r.BalanceA))">@(r.BalanceA is { } ba ? Fr.Money(ba) + (Model.NoOpeningA ? " *" : "") : "—")</td>
+                <td class="text-end@(Neg(r.BalanceB))">@(r.BalanceB is { } bb ? Fr.Money(bb) + (Model.NoOpeningB ? " *" : "") : "—")</td>
             </tr>
         }
         </tbody>
@@ -61,7 +63,7 @@
                 <th>Total sur 12 mois</th>
                 <th class="text-end">@Fr.Money(Model.Rows.Sum(r => r.Income))</th>
                 <th class="text-end">@Fr.Money(Model.Rows.Sum(r => r.Expenses))</th>
-                <th class="text-end">@Fr.Money(Model.Rows.Sum(r => r.Net))</th>
+                <th class="text-end@(Neg(Model.Rows.Sum(r => r.Net)))">@Fr.Money(Model.Rows.Sum(r => r.Net))</th>
                 <th colspan="4"></th>
             </tr>
         </tfoot>

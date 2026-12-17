@@ -83,6 +83,10 @@ body {
 .bf-muted { color: var(--bf-muted); }
 .bf-up { color: var(--bf-up); }
 .bf-down { color: var(--bf-down); }
+/* Bootstrap gives every table cell its own colour; let our colour classes win inside tables too. */
+.table > :not(caption) > * > .bf-muted { color: var(--bf-muted); }
+.table > :not(caption) > * > .bf-up { color: var(--bf-up); }
+.table > :not(caption) > * > .bf-down { color: var(--bf-down); }
 .bf-banner {
   background: var(--bf-banner-bg);
   color: var(--bf-banner-text);

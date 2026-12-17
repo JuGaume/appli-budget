@@ -177,4 +177,23 @@ public class ForecastTests
         Assert.Contains("solde en fin de mois", html);
         Assert.Contains("contributions", html);
     }
+
+    [Fact]
+    public async Task Forecast_NavigationAndNegativesMatchOtherPages()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            await repo.SeedCategoriesAsync();
+            var cat = (await repo.GetCategoriesAsync()).First().Id;
+            await repo.AddAsync(new RecurringExpense { Label = "Loyer", CategoryId = cat, Amount = 800, Start = new YearMonth(2026, 1) });
+        }
+        var html = System.Net.WebUtility.HtmlDecode(await c.GetStringAsync("/Forecast?from=2026-01"));
+        Assert.Contains("Mois précédent", html);
+        Assert.Contains("Mois suivant", html);
+        Assert.Contains("12 mois à partir de janvier 2026", html);
+        Assert.Matches("<td class=\"text-end bf-down\">-?−?800", html.Replace("\u202f", "").Replace("\u00a0", ""));
+    }
 }
