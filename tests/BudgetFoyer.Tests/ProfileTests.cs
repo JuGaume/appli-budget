@@ -292,4 +292,20 @@ public class ProfileTests
         Assert.Contains("Prénom de la première personne", html);
         Assert.Contains("Prénom de la deuxième personne", html);
     }
+
+    [Fact]
+    public async Task Setup_IsExplained()
+    {
+        using var f = new TestWebFactory();
+        var html = WebUtility.HtmlDecode(await (await f.CreateNoRedirectClient().GetAsync("/Setup")).Content.ReadAsStringAsync());
+        Assert.Contains("<title>Bienvenue", html);
+        Assert.Contains("Bienvenue dans Budget foyer</h1>", html);
+        Assert.Contains("bf-banner", html);
+        Assert.Contains("compte commun", html);
+        Assert.Contains("Ensuite", html);
+        foreach (var step in new[] { "Revenus", "Dépenses habituelles", "Contributions", "solde de départ" })
+            Assert.Contains(step, html);
+        Assert.Contains("modifiables plus tard dans Profils", html);
+        Assert.Contains("restent sur cet ordinateur", html);
+    }
 }

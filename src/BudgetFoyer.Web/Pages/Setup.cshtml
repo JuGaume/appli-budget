@@ -1,11 +1,18 @@
 @page
 @model SetupModel
 @{
-    ViewData["Title"] = "Configuration";
+    ViewData["Title"] = "Bienvenue";
 }
 
-<h1 class="bf-page-title mb-3">Bienvenue</h1>
-<p>Pas de compte ni de mot de passe : indiquez simplement les deux prénoms du foyer.</p>
+<h1 class="bf-page-title mb-3">Bienvenue dans Budget foyer</h1>
+
+<div class="bf-banner mb-3">
+    Budget foyer aide un couple à suivre son budget : un compte commun alimenté chaque mois par les contributions de chacun, deux comptes personnels, et un remboursement entre vous pour que chacun paie sa part des dépenses du foyer.
+    <ul class="mb-0 mt-1">
+        <li>Pas de compte ni de mot de passe : indiquez simplement les deux prénoms du foyer. Ils restent modifiables plus tard dans Profils.</li>
+        <li>Les données restent sur cet ordinateur.</li>
+    </ul>
+</div>
 
 <div class="bf-card col-md-6">
 <form method="post">
@@ -20,4 +27,14 @@
     </div>
     <button type="submit" class="btn btn-primary">Commencer</button>
 </form>
+</div>
+
+<div class="bf-card col-md-6 mt-3">
+    <h2 class="bf-card-title">Ensuite, dans l'ordre</h2>
+    <ol class="mb-0">
+        <li><strong>Revenus</strong> : le salaire net de chacun.</li>
+        <li><strong>Dépenses habituelles</strong> : loyer, prêt, abonnements… sur le compte commun ou sur vos comptes personnels.</li>
+        <li><strong>Contributions</strong> : ce que chacun verse chaque mois sur le compte commun.</li>
+        <li>Facultatif : dans <strong>Comptes</strong>, le solde de départ de chaque compte, lu sur votre relevé, pour des soldes exacts.</li>
+    </ol>
 </div>
