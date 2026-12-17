@@ -1,11 +1,19 @@
 @page
 @model ProfilsModel
 @{
-    ViewData["Title"] = "Profils";
+    ViewData["Title"] = "Profils du foyer";
 }
 
-<h1 class="bf-page-title mb-3">Profils</h1>
-<p>Les deux prénoms affichés dans l'application.</p>
+<h1 class="bf-page-title mb-3">Profils du foyer</h1>
+
+<div class="bf-banner mb-3">
+    Les deux personnes qui partagent le budget. Pas de compte ni de mot de passe : seuls les prénoms comptent.
+    <ul class="mb-0 mt-1">
+        <li>Chaque personne a son compte personnel (« Compte de @Model.NameA », « Compte de @Model.NameB »), ses revenus et sa contribution au compte commun.</li>
+        <li>Changer un prénom ne modifie aucune donnée : revenus, dépenses et contributions restent rattachés à la même personne.</li>
+        <li>Les données restent sur cet ordinateur ; seules les sauvegardes, chiffrées, sont copiées dans le dossier de sauvegarde choisi (par ex. un dossier Drive).</li>
+    </ul>
+</div>
 
 @if (Model.Saved)
 {

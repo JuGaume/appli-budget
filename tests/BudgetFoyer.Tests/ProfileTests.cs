@@ -276,4 +276,20 @@ public class ProfileTests
         db.Profiles.Add(new Profile { Member = Member.A, DisplayName = "Autre" });
         await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync());
     }
+
+    [Fact]
+    public async Task Profils_IsExplained()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = WebUtility.HtmlDecode(await (await c.GetAsync("/Profils")).Content.ReadAsStringAsync());
+        Assert.Contains("<title>Profils du foyer", html);
+        Assert.Contains("Profils du foyer</h1>", html);
+        Assert.Contains("bf-banner", html);
+        Assert.Contains("son compte personnel", html);
+        Assert.Contains("Changer un prénom ne modifie aucune donnée", html);
+        Assert.Contains("restent sur cet ordinateur", html);
+        Assert.Contains("Prénom de la première personne", html);
+        Assert.Contains("Prénom de la deuxième personne", html);
+    }
 }

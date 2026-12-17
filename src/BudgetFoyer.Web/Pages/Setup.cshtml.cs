@@ -7,10 +7,10 @@ namespace BudgetFoyer.Web.Pages;
 
 public class SetupModel(BudgetRepository repo) : PageModel
 {
-    [BindProperty, Display(Name = "Prénom du profil A")]
+    [BindProperty, Display(Name = "Prénom de la première personne")]
     public string NameA { get; set; } = "";
 
-    [BindProperty, Display(Name = "Prénom du profil B")]
+    [BindProperty, Display(Name = "Prénom de la deuxième personne")]
     public string NameB { get; set; } = "";
 
     public async Task<IActionResult> OnGetAsync() =>
