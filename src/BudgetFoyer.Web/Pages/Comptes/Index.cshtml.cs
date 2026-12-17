@@ -25,7 +25,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
 
     public IReadOnlyList<AccountMonthTab> Tabs { get; private set; } = [];
 
-    public string MonthLabel => new DateTime(Month.Year, Month.Month, 1).ToString("MMMM yyyy", Fr.Culture);
+    public string MonthLabel => Fr.Month(Month);
 
     public bool IsFuture => Month > CurrentMonth.Resolve(null);
 

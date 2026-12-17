@@ -405,4 +405,24 @@ public class RecurringPagesTests
         Assert.True(MoneyParser.TryParse(field, out var back));
         Assert.Equal((decimal)value, back);
     }
+
+    [Fact]
+    public void Fr_Month_IsWrittenInFull()
+    {
+        Assert.Equal("décembre 2026", Fr.Month(new YearMonth(2026, 12)));
+        Assert.Equal("janvier 2027", Fr.Month(new YearMonth(2027, 1)));
+    }
+
+    [Fact]
+    public async Task RecurringPage_ShowsMonthsInFull_AndSortsByDate()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", Recurring("Piscine", "120", "12", start: "2026-01", end: "2027-06"));
+        var html = WebUtility.HtmlDecode(await c.GetStringAsync("/Recurring"));
+        Assert.Contains("<td class=\"text-nowrap\" data-sort=\"2026-01\">janvier 2026</td>", html);
+        Assert.Contains("<td class=\"text-nowrap\" data-sort=\"2027-06\">juin 2027</td>", html);
+        var now = new YearMonth(DateTime.Today.Year, DateTime.Today.Month);
+        Assert.Contains("Dépenses en cours en " + Fr.Month(now), html);
+    }
 }

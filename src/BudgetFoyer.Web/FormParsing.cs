@@ -42,6 +42,9 @@ public static class Fr
 
     public static string Money(decimal amount) => amount.ToString("C2", Culture);
 
+    /// <summary>"décembre 2026".</summary>
+    public static string Month(YearMonth month) => new DateTime(month.Year, month.Month, 1).ToString("MMMM yyyy", Culture);
+
     public static string PeriodLabel(int months) => months switch
     {
         1 => "Mensuelle",
