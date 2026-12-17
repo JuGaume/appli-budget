@@ -392,4 +392,17 @@ public class RecurringPagesTests
         Assert.Contains("Sans fin", b);
         Assert.Contains("Montant net par mois", b);
     }
+
+    [Theory]
+    [InlineData(98.5, "98,50")]
+    [InlineData(655, "655")]
+    [InlineData(-250.5, "-250,50")]
+    [InlineData(1234.56, "1234,56")]
+    public void MoneyParser_ToField_UsesFrenchComma_AndRoundTrips(double value, string expected)
+    {
+        var field = MoneyParser.ToField((decimal)value);
+        Assert.Equal(expected, field);
+        Assert.True(MoneyParser.TryParse(field, out var back));
+        Assert.Equal((decimal)value, back);
+    }
 }

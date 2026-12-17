@@ -20,8 +20,9 @@ public static class MoneyParser
         return true;
     }
 
-    /// <summary>Value for an input field: "12.50" (invariant, works with the parser above).</summary>
-    public static string ToField(decimal value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+    /// <summary>Value for an input field, in French: "655" or "98,50" (no thousands separator; read back by the parser above).</summary>
+    public static string ToField(decimal value) =>
+        (value % 1 == 0 ? value.ToString("0", CultureInfo.InvariantCulture) : value.ToString("0.00", CultureInfo.InvariantCulture)).Replace('.', ',');
 }
 
 public static class MonthParser

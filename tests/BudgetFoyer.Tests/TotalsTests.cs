@@ -260,5 +260,8 @@ public class TotalsTests
         Assert.Contains("en fin de mois", text);
         Assert.Contains("Un montant vide", text);
         Assert.Contains("Écart = réel − prévu", text);
+        Assert.Contains("value=\"850\"", html);
+        var tfoot = Regex.Match(html, "<tfoot>(.*?)</tfoot>", RegexOptions.Singleline).Groups[1].Value;
+        Assert.Equal(3, Regex.Matches(tfoot, "<th class=\"text-end[^\"]*\">").Count);
     }
 }
