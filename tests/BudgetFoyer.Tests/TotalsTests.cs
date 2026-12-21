@@ -278,6 +278,16 @@ public class TotalsTests
     }
 
     [Fact]
+    public async Task Contributions_FormCardNamesTheMonth()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var text = Plain(WebUtility.HtmlDecode(await GetAsync(c, "/Contributions?month=2026-12")));
+        Assert.Contains("Compte commun — décembre 2026", text);
+        Assert.Contains("Versements au compte commun en décembre 2026", text);
+    }
+
+    [Fact]
     public async Task Contributions_NavigationAndLabelsMatchOtherPages()
     {
         using var f = new TestWebFactory();
