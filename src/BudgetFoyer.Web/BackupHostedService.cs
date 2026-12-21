@@ -16,6 +16,7 @@ public sealed class BackupHostedService(
     IConfiguration configuration,
     IHostEnvironment environment,
     Microsoft.Extensions.Options.IOptions<BackupOptions> options,
+    BackupStatus status,
     ILogger<BackupHostedService> logger) : BackgroundService
 {
     internal const int MinPassphraseLength = 12;
@@ -27,6 +28,7 @@ public sealed class BackupHostedService(
         if (string.IsNullOrWhiteSpace(o.Directory))
         {
             logger.LogInformation("Sauvegarde désactivée");
+            status.ReportDisabled();
             return;
         }
         if (string.IsNullOrEmpty(o.Passphrase) || o.Passphrase.Length < MinPassphraseLength)
@@ -34,6 +36,8 @@ public sealed class BackupHostedService(
             logger.LogWarning(
                 "Sauvegarde non démarrée : la phrase secrète (Backup:Passphrase ou BUDGET_BACKUP_PASSPHRASE) est absente ou plus courte que {Min} caractères",
                 MinPassphraseLength);
+            status.ReportMisconfigured(o.Directory,
+                $"la phrase secrète (BUDGET_BACKUP_PASSPHRASE) est absente ou fait moins de {MinPassphraseLength} caractères.");
             return;
         }
 
@@ -46,11 +50,13 @@ public sealed class BackupHostedService(
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
             logger.LogWarning("Sauvegarde non démarrée : chemin de la base introuvable");
+            status.ReportMisconfigured(o.Directory, "le chemin de la base de données est introuvable.");
             return;
         }
 
         var service = new BackupService(dbPath, o.Directory, o.Passphrase);
         var interval = TimeSpan.FromHours(Math.Max(1, o.IntervalHours));
+        status.ReportStarted(o.Directory, interval, NewestBackup(o.Directory));
 
         try
         {
@@ -72,10 +78,27 @@ public sealed class BackupHostedService(
         {
             var file = await service.CreateAsync();
             logger.LogInformation("Sauvegarde créée : {FileName}", Path.GetFileName(file));
+            status.ReportSuccess();
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Échec de la sauvegarde");
+            status.ReportFailure();
+        }
+    }
+
+    private static DateTimeOffset? NewestBackup(string directory)
+    {
+        try
+        {
+            if (!System.IO.Directory.Exists(directory)) return null;
+            var newest = System.IO.Directory.GetFiles(directory, "budget-*.bak")
+                .Select(File.GetLastWriteTimeUtc).DefaultIfEmpty().Max();
+            return newest == default ? null : new DateTimeOffset(newest, TimeSpan.Zero);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
         }
     }
 }

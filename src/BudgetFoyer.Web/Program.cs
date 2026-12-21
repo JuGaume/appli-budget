@@ -36,6 +36,8 @@ builder.Services.PostConfigure<BackupOptions>(o =>
     if (string.IsNullOrEmpty(o.Passphrase))
         o.Passphrase = Environment.GetEnvironmentVariable("BUDGET_BACKUP_PASSPHRASE") ?? "";
 });
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<BackupStatus>();
 builder.Services.AddHostedService<BackupHostedService>();
 
 var app = builder.Build();

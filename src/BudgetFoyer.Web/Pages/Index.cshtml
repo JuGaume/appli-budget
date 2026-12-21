@@ -1,5 +1,6 @@
 @page
 @model IndexModel
+@inject BackupStatus Backups
 @using BudgetFoyer.Web.Charts
 @{
     ViewData["Title"] = "Accueil";
@@ -9,6 +10,12 @@
 
 <div id="home-content">
 <h1 class="bf-page-title mb-3">Accueil</h1>
+@if (Backups.Current is { NeedsAttention: true } backup)
+{
+    <div id="backup-alert" class="alert alert-warning" role="alert">
+        <strong>⚠</strong> @BackupText.Describe(backup) <a asp-page="/Profils" asp-fragment="sauvegardes" class="alert-link">Voir l'état des sauvegardes</a>
+    </div>
+}
 
 <p class="d-flex flex-wrap align-items-center gap-3">
     <a id="home-prev" href="@prevUrl" hx-get="@prevUrl" hx-select="#home-content" hx-target="#home-content" hx-swap="outerHTML" hx-push-url="true" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>

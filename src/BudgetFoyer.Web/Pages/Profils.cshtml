@@ -1,5 +1,6 @@
 @page
 @model ProfilsModel
+@inject BackupStatus Backups
 @{
     ViewData["Title"] = "Profils du foyer";
 }
@@ -29,3 +30,19 @@
     <button type="submit" class="btn btn-primary">Enregistrer</button>
 </form>
 </div>
+
+@{ var backup = Backups.Current; }
+<section id="sauvegardes" class="bf-card col-md-6 mt-3">
+    <h2 class="bf-card-title">Sauvegardes</h2>
+    <p class="mb-2 @(backup.NeedsAttention ? "text-danger fw-semibold" : "")" role="@(backup.NeedsAttention ? "alert" : null)">@(backup.NeedsAttention ? "⚠ " : "")@BackupText.Describe(backup)</p>
+    @if (backup.Directory is { Length: > 0 } dir)
+    {
+        <ul class="small bf-muted mb-0">
+            <li>Dossier : <code>@dir</code></li>
+            @if (backup.Health is not BackupHealth.Misconfigured)
+            {
+                <li>Une sauvegarde chiffrée @BackupText.Every(backup.Interval) ; les @BudgetFoyer.Data.BackupService.KeptBackups plus récentes sont conservées.</li>
+            }
+        </ul>
+    }
+</section>
