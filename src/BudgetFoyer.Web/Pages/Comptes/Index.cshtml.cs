@@ -79,6 +79,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
         else
         {
             await repo.SetOpeningAsync(Account, month, amount);
+            Flash.Set(TempData, "Solde de départ enregistré.");
             return RedirectToPage(new { account = Account.ToString(), month = month.ToString() });
         }
         var data = await repo.LoadAsync();

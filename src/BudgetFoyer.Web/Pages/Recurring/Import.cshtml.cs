@@ -73,7 +73,7 @@ public class ImportModel(BudgetRepository repo) : PageModel
             return Page();
         }
         await repo.AddRangeAsync(result.Rows);
-        TempData["Imported"] = result.Rows.Count;
+        Flash.Set(TempData, result.Rows.Count == 1 ? "1 dépense importée." : $"{result.Rows.Count} dépenses importées.");
         return RedirectToPage("Index");
     }
 

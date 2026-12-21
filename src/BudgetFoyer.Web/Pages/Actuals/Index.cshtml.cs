@@ -71,6 +71,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
                 await repo.UpdateAsync(current);
             }
         }
+        Flash.Set(TempData, $"Totaux réels de {Fr.Month(Month)} enregistrés.");
         return RedirectToPage(new { month = Month.ToString() });
     }
 

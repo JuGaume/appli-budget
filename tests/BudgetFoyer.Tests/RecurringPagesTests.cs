@@ -242,7 +242,8 @@ public class RecurringPagesTests
         var c = await f.CreateClientWithProfilesAsync();
         await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", Recurring("Loyer", "1000"));
         var perso = Recurring("Fortuneo PEA", "50"); perso["Account"] = "B";
-        await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", perso);
+        var saved = await TestWebFactory.PostFormAsync(c, "/Recurring/Edit", perso);
+        await c.GetAsync(saved.Headers.Location!); // comme le navigateur : la confirmation s'affiche sur la page de redirection
 
         var common = WebUtility.HtmlDecode(await (await c.GetAsync("/Recurring")).Content.ReadAsStringAsync());
         Assert.Contains("Loyer", common);

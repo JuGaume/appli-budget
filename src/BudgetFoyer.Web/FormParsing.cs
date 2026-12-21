@@ -96,3 +96,12 @@ public static class AccountNames
 
 /// <summary>Model of the shared account fields partial.</summary>
 public sealed record AccountFields(string Account, bool IsHousehold, string NameA, string NameB);
+
+/// <summary>Message de confirmation affiché une fois, sur la page qui suit un enregistrement.</summary>
+public static class Flash
+{
+    public const string Key = "Flash";
+
+    public static void Set(Microsoft.AspNetCore.Mvc.ViewFeatures.ITempDataDictionary tempData, string message) =>
+        tempData[Key] = message;
+}

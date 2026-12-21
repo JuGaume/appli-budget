@@ -68,6 +68,7 @@ public class EditModel(BudgetRepository repo) : PageModel
             await repo.UpdateAsync(entity);
         }
         else await repo.AddAsync(entity);
+        Flash.Set(TempData, Id is null ? $"Revenu « {label} » ajouté." : $"Revenu « {label} » enregistré.");
         return RedirectToPage("Index", new { member = Member.ToString() });
     }
 }

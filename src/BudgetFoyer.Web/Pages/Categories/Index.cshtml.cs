@@ -26,6 +26,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
         var categories = await repo.GetCategoriesAsync();
         if (!TryName(NewName, categories, exceptId: null, out var name)) return await PageAsync();
         await repo.AddAsync(new Category { Name = name });
+        Flash.Set(TempData, $"Catégorie « {name} » ajoutée.");
         return RedirectToPage();
     }
 
@@ -35,6 +36,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
         if (categories.All(c => c.Id != Id)) return RedirectToPage();
         if (!TryName(Name, categories, exceptId: Id, out var name)) return await PageAsync();
         await repo.RenameCategoryAsync(Id, name);
+        Flash.Set(TempData, $"Catégorie renommée en « {name} ».");
         return RedirectToPage();
     }
 
@@ -57,6 +59,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
         }
 
         await repo.DeleteCategoryAsync(Id, usage > 0 ? MoveTo : null);
+        Flash.Set(TempData, $"Catégorie « {cat.Name} » supprimée.");
         return RedirectToPage();
     }
 

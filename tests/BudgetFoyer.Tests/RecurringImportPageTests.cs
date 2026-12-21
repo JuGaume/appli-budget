@@ -111,7 +111,7 @@ public class RecurringImportPageTests
         Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
         Assert.Equal("/Recurring", r.Headers.Location!.OriginalString);
         Assert.Equal(2, await CountAsync(f));
-        var html = await (await c.GetAsync("/Recurring")).Content.ReadAsStringAsync();
+        var html = WebUtility.HtmlDecode(await (await c.GetAsync("/Recurring")).Content.ReadAsStringAsync());
         Assert.Contains("Nounou", html);
         Assert.Contains("Cantine", html);
         Assert.Contains("2 dépenses importées.", html);

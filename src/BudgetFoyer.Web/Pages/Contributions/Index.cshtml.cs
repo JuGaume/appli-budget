@@ -72,6 +72,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
         var existing = (await repo.LoadAsync()).Contributions.Where(c => c.Month == Month).ToList();
         await SaveAsync(existing, Member.A, plannedA, actualA, extraA);
         await SaveAsync(existing, Member.B, plannedB, actualB, extraB);
+        Flash.Set(TempData, $"Contributions de {Fr.Month(Month)} enregistrées.");
         return RedirectToPage(new { month = Month.ToString() });
     }
 

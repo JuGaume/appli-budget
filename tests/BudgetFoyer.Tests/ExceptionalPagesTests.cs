@@ -204,6 +204,7 @@ public class ExceptionalPagesTests
         var perso = Quick(); perso["Label"] = "Livre"; perso["Account"] = "A";
         add = await TestWebFactory.PostFormAsync(c, "/Exceptional?handler=Add&month=2026-11&account=Common", perso, tokenPage: "/Exceptional?month=2026-11");
         Assert.Contains("account=A", add.Headers.Location!.ToString());
+        await c.GetAsync(add.Headers.Location!); // comme le navigateur : la confirmation s'affiche sur la page de redirection
 
         var common = WebUtility.HtmlDecode(await (await c.GetAsync("/Exceptional?month=2026-11")).Content.ReadAsStringAsync());
         Assert.Contains("Frigo", common);

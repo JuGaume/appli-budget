@@ -43,6 +43,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public async Task<IActionResult> OnPostDeleteAsync(int id)
     {
         await repo.DeleteAsync<Income>(id);
+        Flash.Set(TempData, "Revenu supprimé.");
         return RedirectToPage(new { member = (ParseMember(TabText) ?? Member.A).ToString() });
     }
 }

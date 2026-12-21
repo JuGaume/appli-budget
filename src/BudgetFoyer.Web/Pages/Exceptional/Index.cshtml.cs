@@ -52,12 +52,14 @@ public class IndexModel(BudgetRepository repo) : PageModel
 
         await repo.AddAsync(new ExceptionalExpense { Month = Month, Label = label, CategoryId = CategoryId, Amount = amount,
             Account = account, IsHousehold = account != Core.Account.Common && IsHousehold });
+        Flash.Set(TempData, $"Dépense « {label} » ajoutée.");
         return RedirectToPage(new { month = Month.ToString(), account = account.ToString() });
     }
 
     public async Task<IActionResult> OnPostDeleteAsync(int id)
     {
         await repo.DeleteAsync<ExceptionalExpense>(id);
+        Flash.Set(TempData, "Dépense supprimée.");
         var month = MonthParser.TryParse(MonthText, out var m) ? m : CurrentMonth();
         return RedirectToPage(new { month = month.ToString(), account = ParseTab(TabText).ToString() });
     }

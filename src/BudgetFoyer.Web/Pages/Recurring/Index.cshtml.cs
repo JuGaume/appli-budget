@@ -18,15 +18,12 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public string NameA { get; private set; } = "A";
     public string NameB { get; private set; } = "B";
 
-    public int? Imported { get; private set; }
-
     /// <summary>Monthly equivalent of the tab's expenses active in the current month.</summary>
     public YearMonth Current { get; private set; }
     public decimal MonthlyTotal { get; private set; }
 
     public async Task OnGetAsync()
     {
-        if (TempData["Imported"] is int n) Imported = n;
         (NameA, NameB) = await MemberNames.LoadAsync(repo);
         Tab = AccountNames.TryParse(AccountText, out var tab) ? tab : Account.Common;
         Current = CurrentMonth.Resolve(null);
@@ -46,6 +43,7 @@ public class IndexModel(BudgetRepository repo) : PageModel
     public async Task<IActionResult> OnPostDeleteAsync(int id)
     {
         await repo.DeleteAsync<RecurringExpense>(id);
+        Flash.Set(TempData, "Dépense supprimée.");
         return RedirectToPage(new { account = AccountNames.TryParse(AccountText, out var a) ? a.ToString() : null });
     }
 }
