@@ -184,8 +184,9 @@ sudo systemd-run --pipe --wait -p User=budget -p Group=budget \
 sudo systemctl start budget-foyer
 ```
 
-La commande affiche `Restauration terminée : …` (code de sortie 0) ou `Échec de la restauration : …`
-(code 1, base inchangée : mauvaise phrase secrète, fichier altéré ou tronqué). Elle ne démarre pas le serveur web.
+La commande affiche `Restauration terminée : …` (code de sortie 0) ou `Échec de la restauration : …` suivi de la raison
+(code 1, base inchangée) : phrase secrète incorrecte ou fichier altéré/incomplet, fichier introuvable,
+ou fichier qui n'est pas une sauvegarde de l'application. Elle ne démarre pas le serveur web.
 Les clés de protection des données (`data/keys`, utilisées par les formulaires) ne font pas partie des sauvegardes : elles sont recréées automatiquement, sans conséquence.
 
 ## 10. Mettre à jour l'application

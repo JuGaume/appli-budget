@@ -27,6 +27,7 @@ public static class RestoreCommand
             return 1;
         }
 
+        var backupFile = Path.GetFullPath(args[1]);
         try
         {
             var connectionString = configuration.GetConnectionString("Budget")
@@ -36,15 +37,26 @@ public static class RestoreCommand
 
             // The backup directory is irrelevant for a restore but the service requires one.
             var service = new BackupService(dbPath, Path.GetDirectoryName(dbPath)!, passphrase);
-            await service.RestoreAsync(Path.GetFullPath(args[1]), dbPath);
+            await service.RestoreAsync(backupFile, dbPath);
             await output.WriteLineAsync($"Restauration terminée : {dbPath}");
             return 0;
         }
         catch (Exception ex)
         {
-            // Never echo the passphrase; the exception messages do not contain it.
-            await output.WriteLineAsync($"Échec de la restauration : {ex.GetType().Name} - {ex.Message}");
+            // Never echo the passphrase; none of these messages contain it.
+            await output.WriteLineAsync($"Échec de la restauration : {Explain(ex, backupFile)}");
             return 1;
         }
     }
+
+    private static string Explain(Exception ex, string backupFile) => ex switch
+    {
+        FileNotFoundException or DirectoryNotFoundException => $"fichier de sauvegarde introuvable ({backupFile}). La base n'a pas été modifiée.",
+        // AES-GCM refuses the file as a whole: the passphrase and the file's integrity cannot be told apart.
+        System.Security.Cryptography.CryptographicException =>
+            "phrase secrète incorrecte, ou fichier de sauvegarde altéré ou incomplet. La base n'a pas été modifiée.",
+        InvalidDataException => "ce fichier n'est pas une sauvegarde de l'application, ou il est incomplet. La base n'a pas été modifiée.",
+        UnauthorizedAccessException => "accès refusé au fichier de sauvegarde ou au dossier de la base. La base n'a pas été modifiée.",
+        _ => $"erreur inattendue ({ex.GetType().Name} - {ex.Message}).",
+    };
 }

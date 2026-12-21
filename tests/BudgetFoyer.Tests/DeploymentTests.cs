@@ -133,6 +133,82 @@ public sealed class DeploymentTests : IDisposable
         Assert.False(File.Exists(Path.Combine(_root, "t.db")));
     }
 
+    private async Task<string> MakeBackupAsync(string pass)
+    {
+        Directory.CreateDirectory(_root);
+        var source = Path.Combine(_root, "source.db");
+        await using (var db = new BudgetDbContext(
+            new DbContextOptionsBuilder<BudgetDbContext>().UseSqlite($"Data Source={source}").Options))
+            await db.Database.MigrateAsync();
+        SqliteConnection.ClearAllPools();
+        return await new BackupService(source, Path.Combine(_root, "bk"), pass).CreateAsync();
+    }
+
+    [Theory]
+    [InlineData("wrong-passphrase")]
+    [InlineData("tampered")]
+    [InlineData("truncated")]
+    public async Task Restore_command_explains_a_rejected_backup_in_plain_french(string scenario)
+    {
+        const string pass = "phrase-secrete-de-test";
+        var backup = await MakeBackupAsync(pass);
+        var used = pass;
+        if (scenario == "wrong-passphrase") used = "une-autre-phrase-secrete";
+        if (scenario == "tampered")
+        {
+            var bytes = await File.ReadAllBytesAsync(backup);
+            bytes[^10] ^= 0xFF;
+            await File.WriteAllBytesAsync(backup, bytes);
+        }
+        if (scenario == "truncated")
+        {
+            var bytes = await File.ReadAllBytesAsync(backup);
+            await File.WriteAllBytesAsync(backup, bytes[..(bytes.Length / 2)]);
+        }
+        var target = Path.Combine(_root, "t.db");
+        await File.WriteAllTextAsync(target, "base actuelle");
+        var output = new StringWriter();
+
+        var code = await RestoreCommand.RunAsync(["restore", backup], Config(target, used), _root, output);
+
+        var text = output.ToString();
+        Assert.Equal(1, code);
+        Assert.Contains("phrase secrète incorrecte, ou fichier de sauvegarde altéré ou incomplet", text);
+        Assert.Contains("La base n'a pas été modifiée.", text);
+        Assert.DoesNotContain("Exception", text);
+        Assert.DoesNotContain("authentication tag", text);
+        Assert.Equal("base actuelle", await File.ReadAllTextAsync(target));
+    }
+
+    [Fact]
+    public async Task Restore_command_says_when_the_backup_file_is_missing()
+    {
+        Directory.CreateDirectory(_root);
+        var missing = Path.Combine(_root, "absent.bak");
+        var output = new StringWriter();
+
+        var code = await RestoreCommand.RunAsync(["restore", missing], Config(Path.Combine(_root, "t.db"), "phrase-secrete-de-test"), _root, output);
+
+        Assert.Equal(1, code);
+        Assert.Contains($"fichier de sauvegarde introuvable ({missing})", output.ToString());
+        Assert.Contains("La base n'a pas été modifiée.", output.ToString());
+        Assert.DoesNotContain("Exception", output.ToString());
+    }
+
+    [Fact]
+    public async Task Restore_command_says_when_the_file_is_not_a_backup()
+    {
+        Directory.CreateDirectory(_root);
+        var bogus = Path.Combine(_root, "photo.jpg");
+        await File.WriteAllBytesAsync(bogus, new byte[200]);
+        var output = new StringWriter();
+
+        await RestoreCommand.RunAsync(["restore", bogus], Config(Path.Combine(_root, "t.db"), "phrase-secrete-de-test"), _root, output);
+
+        Assert.Contains("ce fichier n'est pas une sauvegarde de l'application", output.ToString());
+        Assert.DoesNotContain("Exception", output.ToString());
+    }
+
     [Fact]
     public void Is_restore_detects_first_argument()
     {
