@@ -56,8 +56,9 @@
 <h2 class="bf-card-title">Versements au compte commun en @monthLabel</h2>
 <form method="post" asp-route-month="@Model.Month">
     <div asp-validation-summary="All" class="text-danger"></div>
-    <table class="table align-middle bf-sortable">
-        <thead><tr><th>Personne</th><th class="text-end">Prévu</th><th class="text-end">Réel (facultatif)</th><th class="text-end">Versement exceptionnel (hors partage)</th></tr></thead>
+    <div class="table-responsive">
+    <table class="table align-middle bf-sortable bf-entry">
+        <thead><tr><th>Personne</th><th class="text-end">Prévu</th><th class="text-end">Réel <span class="d-none d-sm-inline">(facultatif)</span></th><th class="text-end"><span class="d-none d-sm-inline">Versement exceptionnel (hors partage)</span><span class="d-sm-none">Exceptionnel</span></th></tr></thead>
         <tbody>
             <tr>
                 <td>@Model.NameA</td>
@@ -81,6 +82,7 @@
             </tr>
         </tfoot>
     </table>
+    </div>
     <button type="submit" class="btn btn-primary">Enregistrer</button>
 </form>
 </div>

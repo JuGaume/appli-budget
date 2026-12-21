@@ -35,7 +35,8 @@
 <h2 class="bf-card-title">Dépenses réelles du compte commun en @Fr.Month(Model.Month)</h2>
 <form method="post" asp-route-month="@Model.Month">
     <div asp-validation-summary="All" class="text-danger"></div>
-    <table class="table align-middle bf-sortable">
+    <div class="table-responsive">
+    <table class="table align-middle bf-sortable bf-entry">
         <thead><tr><th>Catégorie</th><th class="text-end">Prévu sur le compte commun</th><th class="text-end">Réel (facultatif)</th><th class="text-end">Écart</th></tr></thead>
         <tbody>
         @for (var i = 0; i < Model.Rows.Count; i++)
@@ -59,6 +60,7 @@
             </tr>
         </tfoot>
     </table>
+    </div>
     <button type="submit" class="btn btn-primary">Enregistrer</button>
 </form>
 </div>

@@ -64,10 +64,10 @@
     <div class="col-12 col-lg-5">
         <div class="bf-card h-100">
             <div class="bf-card-title mb-3">Le mois en bref</div>
-            <div class="d-flex justify-content-between py-1"><span>Revenus du foyer <small class="d-block bf-muted">@Model.NameA + @Model.NameB</small></span><strong>@Fr.Money(Model.Budget.TotalIncome)</strong></div>
-            <div class="d-flex justify-content-between py-1"><span>Dépenses du foyer <small class="d-block bf-muted">compte commun + dépenses perso du foyer</small></span><strong>@Fr.Money(Model.Budget.TotalExpenses)</strong></div>
+            <div class="d-flex justify-content-between py-1"><span>Revenus du foyer <small class="d-block bf-muted">@Model.NameA + @Model.NameB</small></span><strong class="text-nowrap">@Fr.Money(Model.Budget.TotalIncome)</strong></div>
+            <div class="d-flex justify-content-between py-1"><span>Dépenses du foyer <small class="d-block bf-muted">compte commun + dépenses perso du foyer</small></span><strong class="text-nowrap">@Fr.Money(Model.Budget.TotalExpenses)</strong></div>
             <hr>
-            <div class="d-flex justify-content-between py-1"><span>Reste du mois <small class="d-block bf-muted">revenus − dépenses du foyer</small></span><strong class="@(Model.Remaining >= 0 ? "bf-up" : "bf-down")">@Fr.Money(Model.Remaining)</strong></div>
+            <div class="d-flex justify-content-between py-1"><span>Reste du mois <small class="d-block bf-muted">revenus − dépenses du foyer</small></span><strong class="text-nowrap @(Model.Remaining >= 0 ? "bf-up" : "bf-down")">@Fr.Money(Model.Remaining)</strong></div>
         </div>
     </div>
 </div>

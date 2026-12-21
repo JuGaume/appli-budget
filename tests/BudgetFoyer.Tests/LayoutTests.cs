@@ -87,4 +87,24 @@ public class LayoutTests(TestWebFactory factory) : IClassFixture<TestWebFactory>
         Assert.Contains("bf-card", html);
         Assert.Contains("bf-page-title", html);
     }
+
+    [Theory]
+    [InlineData("/")]
+    [InlineData("/Contributions")]
+    [InlineData("/Actuals")]
+    [InlineData("/Forecast")]
+    [InlineData("/Categories")]
+    public async Task EveryTable_ScrollsInsideItsCard_OnPhones(string url)
+    {
+        var client = await factory.CreateClientWithProfilesAsync();
+        var html = await client.GetStringAsync(url);
+        var tables = Regex.Matches(html, "<table");
+        Assert.NotEmpty(tables);
+        foreach (Match t in tables)
+        {
+            var before = html[..t.Index];
+            var opened = before.LastIndexOf("table-responsive", StringComparison.Ordinal);
+            Assert.True(opened >= 0 && !before[opened..].Contains("</table>"), $"Tableau hors de .table-responsive sur {url}");
+        }
+    }
 }

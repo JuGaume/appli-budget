@@ -123,3 +123,21 @@ th[aria-sort="descending"] .bf-sort::after { content: " \25BC"; color: var(--bf-
 
 /* Résumé des erreurs : rien à afficher tant que le formulaire est valide */
 .validation-summary-valid { display: none; }
+
+/* Téléphone : tableaux de saisie (Contributions, Totaux réels) — en-têtes sur plusieurs lignes, champs assez larges */
+.bf-sortable.bf-entry thead th { white-space: normal; vertical-align: bottom; }
+.bf-entry input.form-control { min-width: 4.5rem; }
+.bf-entry tfoot th { white-space: normal; }
+@media (max-width: 575.98px) {
+  .bf-entry > :not(caption) > * > * { padding-left: .35rem; padding-right: .35rem; }
+}
+
+/* Tableaux qui défilent : une ombre sur le bord indique qu'il reste des colonnes à voir */
+.table-responsive {
+  background:
+    linear-gradient(to right, var(--bf-surface) 30%, rgba(255,255,255,0)) left center / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--bf-surface) 30%, rgba(255,255,255,0)) right center / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(28,30,36,.18), rgba(28,30,36,0)) left center / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(28,30,36,.18), rgba(28,30,36,0)) right center / 14px 100% no-repeat scroll;
+}
+.table-responsive > .table { --bs-table-bg: transparent; }
