@@ -173,10 +173,7 @@ se faire pendant que l'application l'utilise.
 ```bash
 sudo systemctl stop budget-foyer
 
-# 1. Copie de sécurité de la base actuelle (avant toute restauration)
-sudo cp /opt/budget-foyer/data/budget.db ~/budget-avant-restauration.db
-
-# 2. Restauration : systemd lit lui-même /etc/budget-foyer.env (lisible par root seulement)
+# Restauration : systemd lit lui-même /etc/budget-foyer.env (lisible par root seulement)
 sudo systemd-run --pipe --wait -p User=budget -p Group=budget \
   -p EnvironmentFile=/etc/budget-foyer.env -p WorkingDirectory=/opt/budget-foyer \
   /usr/bin/dotnet /opt/budget-foyer/BudgetFoyer.Web.dll restore /var/backups/budget-foyer/budget-AAAAMMJJ-HHMMSS.bak
@@ -187,6 +184,13 @@ sudo systemctl start budget-foyer
 La commande affiche `Restauration terminée : …` (code de sortie 0) ou `Échec de la restauration : …` suivi de la raison
 (code 1, base inchangée) : phrase secrète incorrecte ou fichier altéré/incomplet, fichier introuvable,
 ou fichier qui n'est pas une sauvegarde de l'application. Elle ne démarre pas le serveur web.
+
+Avant de remplacer la base, la commande en garde une copie à côté d'elle :
+`/opt/budget-foyer/data/budget-avant-restauration-AAAAMMJJ-HHMMSS.db` (ligne `Base remplacée conservée : …`).
+Cette copie n'est pas chiffrée et n'est jamais supprimée automatiquement : effacez-la quand la restauration est validée.
+Pour revenir en arrière, arrêtez le service et remettez cette copie à la place de `budget.db`
+(en supprimant `budget.db-wal` et `budget.db-shm` s'ils existent).
+Si la copie ne peut pas être faite (disque plein, par exemple), la restauration est annulée et la base n'est pas modifiée.
 Les clés de protection des données (`data/keys`, utilisées par les formulaires) ne font pas partie des sauvegardes : elles sont recréées automatiquement, sans conséquence.
 
 ## 10. Mettre à jour l'application

@@ -113,6 +113,8 @@ public sealed class DeploymentTests : IDisposable
         Assert.Equal(0, code);
         Assert.True(File.Exists(target));
         Assert.Contains("Restauration terminée", output.ToString());
+        Assert.DoesNotContain("Base remplacée conservée", output.ToString());   // rien à conserver
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(target)!, "budget-avant-restauration-*"));
         Assert.DoesNotContain(pass, output.ToString());
     }
 
@@ -178,6 +180,28 @@ public sealed class DeploymentTests : IDisposable
         Assert.DoesNotContain("Exception", text);
         Assert.DoesNotContain("authentication tag", text);
         Assert.Equal("base actuelle", await File.ReadAllTextAsync(target));
+    }
+
+    [Fact]
+    public async Task Restore_command_keeps_the_replaced_database_next_to_it_and_says_where()
+    {
+        const string pass = "phrase-secrete-de-test";
+        var backup = await MakeBackupAsync(pass);
+        var dataDir = Path.Combine(_root, "data");
+        Directory.CreateDirectory(dataDir);
+        var target = Path.Combine(dataDir, "budget.db");
+        await File.WriteAllTextAsync(target, "base actuelle");
+
+        var output = new StringWriter();
+        var first = await RestoreCommand.RunAsync(["restore", backup], Config(target, pass), _root, output);
+        await File.WriteAllTextAsync(target, "deuxième base");
+        var second = await RestoreCommand.RunAsync(["restore", backup], Config(target, pass), _root, output);
+
+        Assert.Equal((0, 0), (first, second));
+        var copies = Directory.GetFiles(dataDir, "budget-avant-restauration-*.db").Order().ToArray();
+        Assert.Equal(2, copies.Length);   // deux restaurations dans la même seconde : deux noms distincts
+        Assert.Equal(["base actuelle", "deuxième base"], copies.Select(File.ReadAllText).Order());
+        foreach (var c in copies) Assert.Contains($"Base remplacée conservée : {c}", output.ToString());
     }
 
     [Fact]

@@ -91,15 +91,27 @@ public sealed class BackupService
     /// Stale <c>-wal</c>/<c>-shm</c> files of the replaced database are set aside, then deleted once the
     /// restored file is in place; if the move fails they are put back.
     /// </remarks>
-    public async Task RestoreAsync(string backupFile, string targetDbPath)
+    /// <param name="keepCurrentAs">
+    /// When set and the target exists, a copy of the current database is written there first
+    /// (after the backup was decrypted successfully); if that copy fails the restore is cancelled.
+    /// </param>
+    /// <returns>The path of the copy of the replaced database, or null if none was made.</returns>
+    public async Task<string?> RestoreAsync(string backupFile, string targetDbPath, string? keepCurrentAs = null)
     {
         var data = await File.ReadAllBytesAsync(backupFile);
         var plain = Decrypt(data); // throws before anything is written
 
         var tmp = targetDbPath + ".restore-tmp";
         var sideFiles = new List<(string Original, string Aside)>();
+        string? kept = null;
         try
         {
+            if (keepCurrentAs is not null && File.Exists(targetDbPath))
+            {
+                KeepCopy(targetDbPath, keepCurrentAs);
+                kept = keepCurrentAs;
+            }
+
             await File.WriteAllBytesAsync(tmp, plain);
             SqliteConnection.ClearAllPools();
             // Stale journal files from the replaced database must not be applied to the restored one.
@@ -126,12 +138,52 @@ public sealed class BackupService
 
             foreach (var (_, aside) in sideFiles) DeleteQuietly(aside);
             sideFiles.Clear();
+            return kept;
         }
         finally
         {
             CryptographicOperations.ZeroMemory(plain);
             CryptographicOperations.ZeroMemory(data);
             DeleteQuietly(tmp);
+        }
+    }
+
+    /// <summary>
+    /// Copies the database about to be replaced. VACUUM INTO gives one self-contained file that includes
+    /// changes still in the -wal journal; a file SQLite cannot open is copied as is (with its journal files).
+    /// </summary>
+    private static void KeepCopy(string current, string destination)
+    {
+        if (File.Exists(destination))
+            throw new SafetyCopyException($"le fichier {destination} existe déjà.", null);
+        try
+        {
+            var cs = new SqliteConnectionStringBuilder
+            {
+                DataSource = current, Mode = SqliteOpenMode.ReadOnly, Pooling = false
+            }.ToString();
+            using var connection = new SqliteConnection(cs);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = $"VACUUM INTO '{destination.Replace("'", "''")}'";
+            command.ExecuteNonQuery();
+            return;
+        }
+        catch (SqliteException)
+        {
+            DeleteQuietly(destination);
+        }
+
+        try
+        {
+            File.Copy(current, destination);
+            foreach (var suffix in new[] { "-wal", "-shm" })
+                if (File.Exists(current + suffix)) File.Copy(current + suffix, destination + suffix);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            foreach (var suffix in new[] { "", "-wal", "-shm" }) DeleteQuietly(destination + suffix);
+            throw new SafetyCopyException(ex.Message, ex);
         }
     }
 
@@ -234,3 +286,6 @@ public sealed class BackupService
         try { File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 }
+
+/// <summary>The current database could not be copied before a restore; nothing was replaced.</summary>
+public sealed class SafetyCopyException(string message, Exception? inner) : IOException(message, inner);

@@ -232,6 +232,96 @@ public sealed class BackupTests : IDisposable
     }
 
     [Fact]
+    public async Task Restore_keeps_a_copy_of_the_database_it_replaces()
+    {
+        await SeedAsync(_dbPath, KnownLabel);
+        var file = await NewService().CreateAsync();
+        var target = Path.Combine(_root, "target.db");
+        await SeedAsync(target, "Ancienne-donnee");
+        var copy = Path.Combine(_root, "avant.db");
+
+        var kept = await NewService().RestoreAsync(file, target, keepCurrentAs: copy);
+
+        Assert.Equal(copy, kept);
+        Assert.Equal(["Ancienne-donnee"], await LabelsAsync(copy));
+        Assert.Equal([KnownLabel], await LabelsAsync(target));
+    }
+
+    [Fact]
+    public async Task Copy_before_restore_includes_changes_still_in_the_wal_journal()
+    {
+        await SeedAsync(_dbPath, KnownLabel);
+        var file = await NewService().CreateAsync();
+
+        // Simulate a crash: the last change exists only in the -wal file.
+        var live = Path.Combine(_root, "live.db");
+        await SeedAsync(live, "Avant-crash");
+        var crashed = Path.Combine(_root, "crashed.db");
+        using (var c = new SqliteConnection($"Data Source={live};Pooling=False"))
+        {
+            c.Open();
+            using var cmd = c.CreateCommand();
+            cmd.CommandText = "PRAGMA journal_mode=WAL; PRAGMA wal_autocheckpoint=0; UPDATE RecurringExpenses SET Label='Seulement-dans-le-wal';";
+            cmd.ExecuteNonQuery();
+            File.Copy(live, crashed);
+            File.Copy(live + "-wal", crashed + "-wal");
+        }
+        var copy = Path.Combine(_root, "avant.db");
+
+        await NewService().RestoreAsync(file, crashed, keepCurrentAs: copy);
+
+        Assert.Equal(["Seulement-dans-le-wal"], await LabelsAsync(copy));
+        Assert.False(File.Exists(copy + "-wal"));
+    }
+
+    [Fact]
+    public async Task An_unreadable_current_database_is_copied_as_is()
+    {
+        await SeedAsync(_dbPath, KnownLabel);
+        var file = await NewService().CreateAsync();
+        var target = Path.Combine(_root, "abime.db");
+        await File.WriteAllBytesAsync(target, [1, 2, 3]);
+        var copy = Path.Combine(_root, "avant.db");
+
+        await NewService().RestoreAsync(file, target, keepCurrentAs: copy);
+
+        Assert.Equal(new byte[] { 1, 2, 3 }, await File.ReadAllBytesAsync(copy));
+        Assert.Equal([KnownLabel], await LabelsAsync(target));
+    }
+
+    [Fact]
+    public async Task No_copy_is_made_when_the_backup_is_rejected_or_the_target_is_missing()
+    {
+        await SeedAsync(_dbPath, KnownLabel);
+        var file = await NewService().CreateAsync();
+        var target = Path.Combine(_root, "target.db");
+        await SeedAsync(target, "Ancienne-donnee");
+        var copy = Path.Combine(_root, "avant.db");
+
+        await Assert.ThrowsAnyAsync<CryptographicException>(() =>
+            NewService("mauvaise-phrase-secrete").RestoreAsync(file, target, keepCurrentAs: copy));
+        Assert.False(File.Exists(copy));
+
+        var fresh = Path.Combine(_root, "neuve.db");
+        Assert.Null(await NewService().RestoreAsync(file, fresh, keepCurrentAs: copy));
+        Assert.False(File.Exists(copy));
+    }
+
+    [Fact]
+    public async Task Restore_is_cancelled_when_the_copy_cannot_be_written()
+    {
+        await SeedAsync(_dbPath, KnownLabel);
+        var file = await NewService().CreateAsync();
+        var target = Path.Combine(_root, "target.db");
+        await SeedAsync(target, "Ancienne-donnee");
+        var copy = Path.Combine(_root, "dossier-absent", "avant.db");
+
+        await Assert.ThrowsAsync<SafetyCopyException>(() => NewService().RestoreAsync(file, target, keepCurrentAs: copy));
+
+        Assert.Equal(["Ancienne-donnee"], await LabelsAsync(target));
+    }
+
+    [Fact]
     public async Task Restore_puts_wal_and_shm_back_when_the_move_fails()
     {
         await SeedAsync(_dbPath, KnownLabel);

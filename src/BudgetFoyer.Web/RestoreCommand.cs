@@ -37,7 +37,11 @@ public static class RestoreCommand
 
             // The backup directory is irrelevant for a restore but the service requires one.
             var service = new BackupService(dbPath, Path.GetDirectoryName(dbPath)!, passphrase);
-            await service.RestoreAsync(backupFile, dbPath);
+            var copy = UniquePath(Path.Combine(Path.GetDirectoryName(dbPath)!,
+                $"budget-avant-restauration-{DateTime.Now:yyyyMMdd-HHmmss}.db"));
+            var kept = await service.RestoreAsync(backupFile, dbPath, keepCurrentAs: copy);
+            if (kept is not null)
+                await output.WriteLineAsync($"Base remplacée conservée : {kept}");
             await output.WriteLineAsync($"Restauration terminée : {dbPath}");
             return 0;
         }
@@ -51,6 +55,7 @@ public static class RestoreCommand
 
     private static string Explain(Exception ex, string backupFile) => ex switch
     {
+        SafetyCopyException => $"impossible de copier la base actuelle avant de la remplacer ({ex.Message}). La base n'a pas été modifiée.",
         FileNotFoundException or DirectoryNotFoundException => $"fichier de sauvegarde introuvable ({backupFile}). La base n'a pas été modifiée.",
         // AES-GCM refuses the file as a whole: the passphrase and the file's integrity cannot be told apart.
         System.Security.Cryptography.CryptographicException =>
@@ -59,4 +64,12 @@ public static class RestoreCommand
         UnauthorizedAccessException => "accès refusé au fichier de sauvegarde ou au dossier de la base. La base n'a pas été modifiée.",
         _ => $"erreur inattendue ({ex.GetType().Name} - {ex.Message}).",
     };
+
+    private static string UniquePath(string path)
+    {
+        var candidate = path;
+        for (var i = 1; File.Exists(candidate); i++)
+            candidate = Path.Combine(Path.GetDirectoryName(path)!, $"{Path.GetFileNameWithoutExtension(path)}-{i}{Path.GetExtension(path)}");
+        return candidate;
+    }
 }
