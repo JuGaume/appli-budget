@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using BudgetFoyer.Data;
+using BudgetFoyer.Web.Import;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 
@@ -16,6 +17,15 @@ public class ProfilsModel(BudgetRepository repo) : PageModel
     public async Task OnGetAsync()
     {
         (NameA, NameB) = await MemberNames.LoadAsync(repo);
+    }
+
+    /// <summary>Downloads every piece of household data as an Excel workbook (not encrypted).</summary>
+    public async Task<IActionResult> OnGetExportAsync()
+    {
+        var (a, b) = await MemberNames.LoadAsync(repo);
+        var bytes = DataExport.Build(await repo.LoadAsync(), await repo.GetCategoriesAsync(), a, b);
+        return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            DataExport.FileName(DateOnly.FromDateTime(DateTime.Now)));
     }
 
     public async Task<IActionResult> OnPostAsync()
