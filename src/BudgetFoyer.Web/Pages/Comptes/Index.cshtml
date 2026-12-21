@@ -50,6 +50,7 @@ else
 @if (Model.Data is { } d)
 {
     <div class="bf-card bf-tab-panel mb-4">
+    <h2 class="bf-card-title fs-5">Mouvements de @Model.MonthLabel</h2>
     <p class="fs-5">Solde en début de mois : <strong class="@(d.Opening < 0 ? "bf-down" : "")">@Fr.Money(d.Opening)</strong></p>
 
     <h2 class="bf-card-title">Entrées <span class="bf-muted fw-normal" style="font-size:13px">(argent qui arrive sur le compte)</span></h2>
@@ -91,7 +92,7 @@ else
 }
 else
 {
-    <div class="bf-card bf-tab-panel mb-4"><p class="bf-muted mb-0">Pas encore de solde pour ce mois. Saisissez un solde de départ ci-dessous.</p></div>
+    <div class="bf-card bf-tab-panel mb-4"><h2 class="bf-card-title fs-5">Mouvements de @Model.MonthLabel</h2><p class="bf-muted mb-0">Pas encore de solde pour ce mois. Saisissez un solde de départ ci-dessous.</p></div>
 }
 
 <div class="bf-card">
@@ -103,12 +104,12 @@ else
 }
 <form method="post" asp-page-handler="Opening" asp-route-account="@acc" asp-route-month="@Model.Month" class="row g-2 align-items-end">
     <div class="col-auto">
-        <label class="form-label" for="OpeningMonth">Mois</label>
-        <input class="form-control" id="OpeningMonth" name="OpeningMonth" value="@Model.OpeningMonth" placeholder="AAAA-MM" />
+        <label class="form-label" for="OpeningMonth">Mois du solde</label>
+        <input class="form-control" id="OpeningMonth" type="month" name="OpeningMonth" value="@Model.OpeningMonth" />
     </div>
     <div class="col-auto">
-        <label class="form-label" for="OpeningAmount">Montant</label>
-        <input class="form-control" id="OpeningAmount" name="OpeningAmount" value="@Model.OpeningAmount" inputmode="decimal" />
+        <label class="form-label" for="OpeningAmount">Solde en début de mois</label>
+        <input class="form-control text-end" id="OpeningAmount" name="OpeningAmount" value="@Model.OpeningAmount" inputmode="decimal" />
     </div>
     <div class="col-auto">
         <button type="submit" class="btn btn-primary">Enregistrer</button>

@@ -212,4 +212,15 @@ public class AccountPagesTests
         var common = await GetAsync(c, "/Comptes?account=Common&month=" + M);
         Assert.Matches("Solde en fin de mois : <strong class=\"bf-down\">", common);
     }
+
+    [Fact]
+    public async Task AccountPage_PanelNamesMonth_OpeningUsesMonthPicker()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = WebUtility.HtmlDecode(await c.GetStringAsync("/Comptes?account=A&month=2026-12"));
+        Assert.Contains("Mouvements de décembre 2026", html);
+        Assert.Matches("<input[^>]*id=\"OpeningMonth\"[^>]*type=\"month\"", html);
+        Assert.DoesNotContain("AAAA-MM", html);
+    }
 }
