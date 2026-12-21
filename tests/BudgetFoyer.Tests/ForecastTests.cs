@@ -196,4 +196,15 @@ public class ForecastTests
         Assert.Contains("12 mois à partir de janvier 2026", html);
         Assert.Matches("<td class=\"text-end bf-down\">-?−?800", html.Replace("\u202f", "").Replace("\u00a0", ""));
     }
+
+    [Fact]
+    public async Task Forecast_MonthColumnInFull_WithSortKey()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = System.Net.WebUtility.HtmlDecode(await c.GetStringAsync("/Forecast?from=2026-12"));
+        Assert.Contains("<td class=\"text-nowrap\" data-sort=\"2026-12\">décembre 2026</td>", html);
+        Assert.Contains("<td class=\"text-nowrap\" data-sort=\"2027-01\">janvier 2027</td>", html);
+        Assert.Contains("Détail mois par mois", html);
+    }
 }

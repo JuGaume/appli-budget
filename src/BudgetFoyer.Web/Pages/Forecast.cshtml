@@ -2,7 +2,7 @@
 @model ForecastModel
 @{
     ViewData["Title"] = "Prévisionnel du foyer";
-    var fromLabel = new DateTime(Model.From.Year, Model.From.Month, 1).ToString("MMMM yyyy", Fr.Culture);
+    var fromLabel = Fr.Month(Model.From);
     static string Neg(decimal? d) => d < 0 ? " bf-down" : "";
 }
 
@@ -29,8 +29,10 @@
     <partial name="_LineChart" model="Model.Curve" />
 </div>
 
-<div class="bf-card"><div class="table-responsive">
-    <table class="table bf-sortable">
+<div class="bf-card">
+    <h2 class="bf-card-title">Détail mois par mois</h2>
+    <div class="table-responsive">
+    <table class="table bf-sortable bf-forecast">
         <thead>
             <tr>
                 <th>Mois</th>
@@ -47,7 +49,7 @@
         @foreach (var r in Model.Rows)
         {
             <tr data-month="@r.Month">
-                <td>@r.Month</td>
+                <td class="text-nowrap" data-sort="@r.Month">@Fr.Month(r.Month)</td>
                 <td class="text-end">@Fr.Money(r.Income)</td>
                 <td class="text-end">@Fr.Money(r.Expenses)</td>
                 <td class="text-end@(Neg(r.Net))">@Fr.Money(r.Net)</td>
