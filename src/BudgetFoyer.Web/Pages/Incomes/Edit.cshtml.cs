@@ -10,7 +10,7 @@ public class EditModel(BudgetRepository repo) : PageModel
 {
     [BindProperty(SupportsGet = true)] public int? Id { get; set; }
 
-    [BindProperty, Display(Name = "Membre")] public Member Member { get; set; }
+    [BindProperty, Display(Name = "Personne")] public Member Member { get; set; }
     [BindProperty, Display(Name = "Libellé")] public string Label { get; set; } = "";
     [BindProperty, Display(Name = "Montant net par mois")] public string Amount { get; set; } = "";
     [BindProperty, Display(Name = "Début")] public string Start { get; set; } = "";

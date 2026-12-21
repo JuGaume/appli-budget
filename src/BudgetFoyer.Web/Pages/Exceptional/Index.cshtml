@@ -38,7 +38,7 @@
     </div>
     <div class="col-md-2">
         <label asp-for="Amount" class="form-label"></label>
-        <input asp-for="Amount" class="form-control" inputmode="decimal" />
+        <input asp-for="Amount" class="form-control text-end" inputmode="decimal" />
     </div>
     <div class="col-md-3"><partial name="_AccountFields" model="@(new AccountFields(Model.Account, Model.IsHousehold, Model.NameA, Model.NameB))" /></div>
     <div class="col-auto"><button type="submit" class="btn btn-primary">Ajouter</button></div>

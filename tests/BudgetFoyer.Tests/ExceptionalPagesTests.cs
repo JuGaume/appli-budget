@@ -261,4 +261,27 @@ public class ExceptionalPagesTests
         Assert.Contains("payées depuis le compte de Alice", a);
         Assert.Contains("comptée dans les dépenses du foyer", a);
     }
+
+    [Fact]
+    public async Task ExceptionalForms_AmountRightAligned_EditExplained()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var index = System.Net.WebUtility.HtmlDecode(await c.GetStringAsync("/Exceptional"));
+        Assert.Matches("<input[^>]*class=\"form-control text-end\"[^>]*id=\"Amount\"", index);
+        int id;
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            await repo.SeedCategoriesAsync();
+            var cat = (await repo.GetCategoriesAsync()).First().Id;
+            var e = new ExceptionalExpense { Label = "Réparation", CategoryId = cat, Amount = 90, Month = new YearMonth(2026, 12) };
+            await repo.AddAsync(e);
+            id = e.Id;
+        }
+        var edit = System.Net.WebUtility.HtmlDecode(await c.GetStringAsync($"/Exceptional/Edit?id={id}"));
+        Assert.Contains("bf-banner", edit);
+        Assert.Contains("Mois de la dépense", edit);
+        Assert.Matches("<input[^>]*class=\"form-control text-end\"[^>]*id=\"Amount\"", edit);
+    }
 }

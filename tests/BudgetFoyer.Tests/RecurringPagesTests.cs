@@ -453,4 +453,16 @@ public class RecurringPagesTests
         Assert.Contains("Laissez vide si la dépense continue", html);
         Assert.Matches("<input[^>]*class=\"form-control text-end\"[^>]*id=\"Amount\"", html);
     }
+
+    [Fact]
+    public async Task IncomeEdit_ExplainsFields()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = WebUtility.HtmlDecode(await c.GetStringAsync("/Incomes/Edit"));
+        Assert.Contains("bf-banner", html);
+        Assert.Contains(">Personne</label>", html);
+        Assert.Contains("Laissez vide si le revenu continue", html);
+        Assert.Matches("<input[^>]*class=\"form-control text-end\"[^>]*id=\"Amount\"", html);
+    }
 }

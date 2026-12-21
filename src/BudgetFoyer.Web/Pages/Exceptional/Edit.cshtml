@@ -6,6 +6,10 @@
 
 <h1 class="bf-page-title mb-3">@ViewData["Title"]</h1>
 
+<div class="bf-banner mb-3">
+    Une dépense ponctuelle, comptée seulement le mois choisi. Pour une dépense qui revient, utilisez plutôt les dépenses habituelles.
+</div>
+
 <div class="bf-card col-md-6">
 <form method="post">
     <div asp-validation-summary="All" class="text-danger"></div>
@@ -23,7 +27,7 @@
     </div>
     <div class="mb-3">
         <label asp-for="Amount" class="form-label"></label>
-        <input asp-for="Amount" class="form-control" inputmode="decimal" />
+        <input asp-for="Amount" class="form-control text-end" inputmode="decimal" />
     </div>
     <partial name="_AccountFields" model="@(new AccountFields(Model.Account, Model.IsHousehold, Model.NameA, Model.NameB))" />
     <button type="submit" class="btn btn-primary">Enregistrer</button>

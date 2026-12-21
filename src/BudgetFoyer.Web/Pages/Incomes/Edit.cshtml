@@ -6,6 +6,10 @@
 
 <h1 class="bf-page-title mb-3">@ViewData["Title"]</h1>
 
+<div class="bf-banner mb-3">
+    Un revenu versé chaque mois sur le compte personnel de @Model.NameA ou de @Model.NameB. Indiquez le montant net, c'est-à-dire ce qui arrive réellement sur le compte.
+</div>
+
 <div class="bf-card col-md-6">
 <form method="post">
     <div asp-validation-summary="All" class="text-danger"></div>
@@ -22,7 +26,7 @@
     </div>
     <div class="mb-3">
         <label asp-for="Amount" class="form-label"></label>
-        <input asp-for="Amount" class="form-control" inputmode="decimal" />
+        <input asp-for="Amount" class="form-control text-end" inputmode="decimal" />
     </div>
     <div class="mb-3">
         <label asp-for="Start" class="form-label"></label>
@@ -31,6 +35,7 @@
     <div class="mb-3">
         <label asp-for="End" class="form-label"></label>
         <input asp-for="End" type="month" class="form-control" />
+        <div class="form-text">Laissez vide si le revenu continue (« Sans fin »). Pour une prime, mettez le même mois qu'en Début.</div>
     </div>
     <button type="submit" class="btn btn-primary">Enregistrer</button>
     <a asp-page="Index" asp-route-member="@Model.Member" class="btn btn-outline-secondary">Annuler</a>

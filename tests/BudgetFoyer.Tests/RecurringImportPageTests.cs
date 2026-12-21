@@ -271,4 +271,18 @@ public class RecurringImportPageTests
         Assert.Contains("Télécharger le modèle Excel", html);
         Assert.Contains("Importer depuis Excel", html);
     }
+
+    [Fact]
+    public async Task ImportPage_ExplainedAndPreviewMonthsInFull()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var start = WebUtility.HtmlDecode(await (await c.GetAsync("/Recurring/Import")).Content.ReadAsStringAsync());
+        Assert.Contains("bf-banner", start);
+        Assert.Contains("rien n'est enregistré avant", start);
+        var html = WebUtility.HtmlDecode(await (await UploadAsync(c, TwoRows())).Content.ReadAsStringAsync());
+        Assert.Contains("janvier 2026", html);
+        Assert.Contains("Sans fin", html);
+        Assert.Contains("Dépense du foyer", html);
+    }
 }

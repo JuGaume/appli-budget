@@ -10,7 +10,7 @@ public class EditModel(BudgetRepository repo) : PageModel
 {
     [BindProperty(SupportsGet = true)] public int Id { get; set; }
 
-    [BindProperty, Display(Name = "Mois")] public string Month { get; set; } = "";
+    [BindProperty, Display(Name = "Mois de la dépense")] public string Month { get; set; } = "";
     [BindProperty, Display(Name = "Libellé")] public string Label { get; set; } = "";
     [BindProperty, Display(Name = "Catégorie")] public int CategoryId { get; set; }
     [BindProperty, Display(Name = "Montant")] public string Amount { get; set; } = "";
