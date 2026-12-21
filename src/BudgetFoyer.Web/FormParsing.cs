@@ -45,6 +45,9 @@ public static class Fr
     /// <summary>"décembre 2026".</summary>
     public static string Month(YearMonth month) => new DateTime(month.Year, month.Month, 1).ToString("MMMM yyyy", Culture);
 
+    /// <summary>"décembre".</summary>
+    public static string MonthName(YearMonth month) => new DateTime(month.Year, month.Month, 1).ToString("MMMM", Culture);
+
     public static string PeriodLabel(int months) => months switch
     {
         1 => "Mensuelle",

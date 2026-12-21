@@ -17,7 +17,7 @@ public class AccessibilityTests
     {
         "/", "/Comptes?account=Common", "/Comptes?account=A", "/Recurring", "/Recurring?account=A", "/Recurring/Edit",
         "/Recurring/Import", "/Exceptional", "/Exceptional?account=A", "/Incomes", "/Incomes/Edit", "/Contributions",
-        "/Actuals", "/Forecast", "/Categories", "/Profils",
+        "/Actuals", "/Forecast", "/Bilan", "/Categories", "/Profils",
     };
 
     private static async Task<HttpClient> SeededClientAsync(TestWebFactory f)

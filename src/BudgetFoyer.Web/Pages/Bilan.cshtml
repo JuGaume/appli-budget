@@ -1,0 +1,137 @@
+@page
+@model BilanModel
+@{
+    ViewData["Title"] = $"Bilan de l'année {Model.Year}";
+    var s = Model.Summary;
+    static string Neg(decimal d) => d < 0 ? " bf-down" : "";
+    var withActual = s.Categories.Where(c => c.Actual is not null).ToList();
+}
+@functions {
+    static Microsoft.AspNetCore.Html.IHtmlContent Gap(decimal? d) => d switch
+    {
+        null => new Microsoft.AspNetCore.Html.HtmlString("—"),
+        > 0 => new Microsoft.AspNetCore.Html.HtmlString($"<span class=\"bf-down\">+ {System.Net.WebUtility.HtmlEncode(Fr.Money(d.Value))}</span>"),
+        < 0 => new Microsoft.AspNetCore.Html.HtmlString($"<span class=\"bf-up\">− {System.Net.WebUtility.HtmlEncode(Fr.Money(-d.Value))}</span>"),
+        _ => new Microsoft.AspNetCore.Html.HtmlString(System.Net.WebUtility.HtmlEncode(Fr.Money(0m))),
+    };
+}
+
+<h1 class="bf-page-title mb-3">Bilan de l'année</h1>
+
+<div class="bf-banner mb-3">
+    Ce que le foyer a gagné, dépensé et gardé sur l'année, et où les dépenses du compte commun se sont écartées du prévu.
+    <ul class="mb-0 mt-1">
+        <li>Les chiffres sont la somme des mois : ce sont les mêmes que sur l'accueil, mois par mois. Pour l'année en cours, le bilan s'arrête au mois actuel.</li>
+        <li><strong>Écart = réel − prévu</strong>, calculé seulement sur les mois où le total réel a été saisi : en rouge si vous avez dépensé plus que prévu, en vert si moins.</li>
+        <li>Les mois sans total réel comptent pour le prévu. Pour les compléter, passez par <a asp-page="/Actuals/Index">Totaux réels</a>.</li>
+    </ul>
+</div>
+
+<p class="d-flex flex-wrap align-items-center gap-3">
+    <a id="year-prev" asp-page="Bilan" asp-route-year="@(Model.Year - 1)" class="btn btn-sm btn-outline-secondary">&laquo; Année précédente</a>
+    <strong>@Model.Year</strong>
+    <a id="year-next" asp-page="Bilan" asp-route-year="@(Model.Year + 1)" class="btn btn-sm btn-outline-secondary">Année suivante &raquo;</a>
+</p>
+
+<h2 class="bf-card-title mb-2">
+    @(s.IsForecast ? $"Prévisionnel de {Model.PeriodLabel}" : $"De {Model.PeriodLabel}")
+</h2>
+<div class="row g-3 mb-3">
+    <div class="col-12 col-md-4"><div class="bf-card h-100" id="year-income">
+        <div class="bf-muted" style="font-size:13px">Revenus du foyer</div>
+        <div style="font-size:30px;font-weight:700">@Fr.Money(s.Income)</div>
+        <div class="bf-muted" style="font-size:13px">@Model.NameA + @Model.NameB</div>
+    </div></div>
+    <div class="col-12 col-md-4"><div class="bf-card h-100" id="year-expenses">
+        <div class="bf-muted" style="font-size:13px">Dépenses du foyer</div>
+        <div style="font-size:30px;font-weight:700">@Fr.Money(s.Expenses)</div>
+        <div class="bf-muted" style="font-size:13px">compte commun + dépenses perso du foyer</div>
+    </div></div>
+    <div class="col-12 col-md-4"><div class="bf-card h-100" id="year-net">
+        <div class="bf-muted" style="font-size:13px">Reste sur l'année</div>
+        <div class="@(s.Net < 0 ? "bf-down" : "bf-up")" style="font-size:30px;font-weight:700">@Fr.Money(s.Net)</div>
+        <div class="bf-muted" style="font-size:13px">revenus − dépenses du foyer</div>
+    </div></div>
+</div>
+@if (!s.IsForecast)
+{
+    <p id="actual-months" class="small bf-muted">Total réel saisi pour @s.MonthsWithActuals mois sur @s.Months.Count.</p>
+}
+
+<div class="bf-card mb-4">
+    <h2 class="bf-card-title">Dépenses par catégorie</h2>
+    @if (s.Categories.Count == 0)
+    {
+        <p class="bf-muted mb-0">Aucune dépense sur cette période.</p>
+    }
+    else
+    {
+    <div class="table-responsive">
+    <table class="table bf-sortable" id="year-categories">
+        <thead>
+            <tr>
+                <th>Catégorie</th>
+                <th class="text-end">Prévu sur le compte commun</th>
+                <th class="text-end">Réel saisi</th>
+                <th class="text-end">Écart</th>
+                <th class="text-end">Mois avec réel</th>
+                <th class="text-end">Compté dans le budget</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var c in s.Categories.OrderByDescending(c => c.Counted))
+        {
+            <tr>
+                <td>@Model.CategoryName(c.CategoryId)</td>
+                <td class="text-end">@Fr.Money(c.PlannedCommon)</td>
+                <td class="text-end">@(c.Actual is { } a ? Fr.Money(a) : "—")</td>
+                <td class="text-end text-nowrap" data-sort="@(c.Gap?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")">@Gap(c.Gap)</td>
+                <td class="text-end" data-sort="@c.ActualMonths">@c.ActualMonths / @s.Months.Count</td>
+                <td class="text-end">@Fr.Money(c.Counted)</td>
+            </tr>
+        }
+        </tbody>
+        <tfoot>
+            <tr>
+                <th>Total</th>
+                <th class="text-end">@Fr.Money(s.Categories.Sum(c => c.PlannedCommon))</th>
+                <th class="text-end">@(withActual.Count > 0 ? Fr.Money(withActual.Sum(c => c.Actual!.Value)) : "—")</th>
+                <th class="text-end text-nowrap">@Gap(withActual.Count > 0 ? withActual.Sum(c => c.Gap!.Value) : null)</th>
+                <td></td>
+                <th class="text-end">@Fr.Money(s.Categories.Sum(c => c.Counted))</th>
+            </tr>
+        </tfoot>
+    </table>
+    </div>
+    <p class="small bf-muted mb-0">« Compté dans le budget » : le réel quand il est saisi, le prévu sinon, plus les dépenses personnelles marquées « dépense du foyer ».</p>
+    }
+</div>
+
+<div class="bf-card">
+    <h2 class="bf-card-title">Mois par mois</h2>
+    <div class="table-responsive">
+    <table class="table bf-sortable" id="year-months">
+        <thead>
+            <tr>
+                <th>Mois</th>
+                <th class="text-end">Revenus</th>
+                <th class="text-end">Dépenses du foyer</th>
+                <th class="text-end">Reste du mois</th>
+                <th>Total réel saisi</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var m in s.Months)
+        {
+            <tr>
+                <td class="text-nowrap" data-sort="@m.Month">@Fr.Month(m.Month)</td>
+                <td class="text-end">@Fr.Money(m.Income)</td>
+                <td class="text-end">@Fr.Money(m.Expenses)</td>
+                <td class="text-end@(Neg(m.Net))">@Fr.Money(m.Net)</td>
+                <td>@if (m.HasActuals) { <span>Oui</span> } else if (!s.IsForecast) { <a asp-page="/Actuals/Index" asp-route-month="@m.Month">Non, à saisir</a> } else { <span class="bf-muted">—</span> }</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    </div>
+</div>
