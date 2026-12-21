@@ -26,15 +26,6 @@ public class IndexModel(BudgetRepository repo) : PageModel
 
     public decimal Remaining => Balance;
 
-    public string MonthTitle => MonthLabel(Month, withYear: true);
-
-    private static string MonthLabel(YearMonth m, bool withYear)
-    {
-        var name = Fr.Culture.DateTimeFormat.GetMonthName(m.Month);
-        if (!withYear) return name;
-        return char.ToUpper(name[0], Fr.Culture) + name[1..] + " " + m.Year;
-    }
-
     public decimal Balance => Budget.TotalIncome - Budget.TotalExpenses;
 
     public string CategoryName(int id) => Categories.FirstOrDefault(c => c.Id == id)?.Name ?? "?";

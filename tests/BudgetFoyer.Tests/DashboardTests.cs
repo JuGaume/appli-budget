@@ -339,6 +339,18 @@ public class DashboardTests
     }
 
     [Fact]
+    public async Task Home_TitleAndMonthNavMatchOtherPages()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = System.Net.WebUtility.HtmlDecode(await (await c.GetAsync("/?month=2026-12")).Content.ReadAsStringAsync());
+        Assert.Contains("<h1 class=\"bf-page-title mb-3\">Accueil</h1>", html);
+        Assert.Contains("<strong>décembre 2026</strong>", html);
+        Assert.Contains("Voir le détail par catégorie en décembre 2026", html);
+        Assert.Matches("<details id=\"home-detail\" class=\"bf-card", html);
+    }
+
+    [Fact]
     public async Task Home_DetailTableInDetails()
     {
         using var f = new TestWebFactory();
