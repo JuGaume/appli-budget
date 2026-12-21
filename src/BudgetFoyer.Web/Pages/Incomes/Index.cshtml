@@ -46,8 +46,8 @@ else
             <tr>
                 <td>@i.Label</td>
                 <td class="text-end">@Fr.Money(i.MonthlyAmount)</td>
-                <td class="text-nowrap">@i.Start</td>
-                <td class="text-nowrap">@(i.End?.ToString() ?? "Sans fin")</td>
+                <td class="text-nowrap" data-sort="@i.Start">@Fr.Month(i.Start)</td>
+                <td class="text-nowrap" data-sort="@(i.End?.ToString() ?? "")">@(i.End is { } end ? Fr.Month(end) : "Sans fin")</td>
                 <td class="text-nowrap">
                     <a asp-page="Edit" asp-route-id="@i.Id" class="btn btn-sm btn-outline-secondary">Modifier</a>
                     <form method="post" asp-page-handler="Delete" asp-route-id="@i.Id" asp-route-member="@tabRoute" class="d-inline" onsubmit="return confirm('Supprimer ce revenu ?');">
@@ -61,7 +61,7 @@ else
             <tr>
                 <th>Total mensuel</th>
                 <th class="text-end">@Fr.Money(Model.MonthlyTotal)</th>
-                <td colspan="3" class="bf-muted small">Revenus en cours en @Model.Current</td>
+                <td colspan="3" class="bf-muted small">Revenus en cours en @Fr.Month(Model.Current)</td>
             </tr>
         </tfoot>
     </table>

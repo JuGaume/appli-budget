@@ -393,6 +393,22 @@ public class RecurringPagesTests
         Assert.Contains("Montant net par mois", b);
     }
 
+    [Fact]
+    public async Task IncomesPage_ShowsMonthsInFull_WithSortKeys()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        using (var scope = f.Services.CreateScope())
+        {
+            var repo = scope.ServiceProvider.GetRequiredService<BudgetRepository>();
+            await repo.AddAsync(new Income { Member = Member.A, Label = "Prime", MonthlyAmount = 500, Start = new YearMonth(2026, 12), End = new YearMonth(2027, 1) });
+        }
+        var a = WebUtility.HtmlDecode(await c.GetStringAsync("/Incomes"));
+        Assert.Contains("data-sort=\"2026-12\">décembre 2026", a);
+        Assert.Contains("data-sort=\"2027-01\">janvier 2027", a);
+        Assert.Contains("Revenus en cours en " + Fr.Month(CurrentMonth.Resolve(null)), a);
+    }
+
     [Theory]
     [InlineData(98.5, "98,50")]
     [InlineData(655, "655")]
