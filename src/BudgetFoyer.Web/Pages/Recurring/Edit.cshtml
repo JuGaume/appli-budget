@@ -6,6 +6,10 @@
 
 <h1 class="bf-page-title mb-3">@ViewData["Title"]</h1>
 
+<div class="bf-banner mb-3">
+    Une dépense qui revient régulièrement. Indiquez le montant payé à chaque fois et tous les combien de mois : l'application le ramène au mois (ex. 120 € par an = 10 € par mois).
+</div>
+
 <div class="bf-card col-md-6">
 <form method="post">
     <div asp-validation-summary="All" class="text-danger"></div>
@@ -19,7 +23,7 @@
     </div>
     <div class="mb-3">
         <label asp-for="Amount" class="form-label"></label>
-        <input asp-for="Amount" class="form-control" inputmode="decimal" />
+        <input asp-for="Amount" class="form-control text-end" inputmode="decimal" />
     </div>
     <partial name="_AccountFields" model="@(new AccountFields(Model.Account, Model.IsHousehold, Model.NameA, Model.NameB))" />
     <div class="mb-3">
@@ -38,6 +42,7 @@
     <div class="mb-3">
         <label asp-for="End" class="form-label"></label>
         <input asp-for="End" type="month" class="form-control" />
+        <div class="form-text">Laissez vide si la dépense continue (« Sans fin »).</div>
     </div>
     <button type="submit" class="btn btn-primary">Enregistrer</button>
     <a asp-page="Index" asp-route-account="@Model.Account" class="btn btn-outline-secondary">Annuler</a>

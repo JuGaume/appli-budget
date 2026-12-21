@@ -441,4 +441,16 @@ public class RecurringPagesTests
         var now = new YearMonth(DateTime.Today.Year, DateTime.Today.Month);
         Assert.Contains("Dépenses en cours en " + Fr.Month(now), html);
     }
+
+    [Fact]
+    public async Task RecurringEdit_ExplainsFields()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        var html = WebUtility.HtmlDecode(await c.GetStringAsync("/Recurring/Edit"));
+        Assert.Contains("bf-banner", html);
+        Assert.Contains("Montant à chaque échéance", html);
+        Assert.Contains("Laissez vide si la dépense continue", html);
+        Assert.Matches("<input[^>]*class=\"form-control text-end\"[^>]*id=\"Amount\"", html);
+    }
 }
