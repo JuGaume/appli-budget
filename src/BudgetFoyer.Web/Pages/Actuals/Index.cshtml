@@ -27,11 +27,12 @@
 
 <p class="d-flex align-items-center gap-3">
     <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(-1)" class="btn btn-sm btn-outline-secondary">&laquo; Mois précédent</a>
-    <strong>@Model.Month</strong>
+    <strong>@Fr.Month(Model.Month)</strong>
     <a asp-page="Index" asp-route-month="@Model.Month.AddMonths(1)" class="btn btn-sm btn-outline-secondary">Mois suivant &raquo;</a>
 </p>
 
 <div class="bf-card">
+<h2 class="bf-card-title">Dépenses réelles du compte commun en @Fr.Month(Model.Month)</h2>
 <form method="post" asp-route-month="@Model.Month">
     <div asp-validation-summary="All" class="text-danger"></div>
     <table class="table align-middle bf-sortable">

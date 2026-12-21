@@ -266,6 +266,18 @@ public class TotalsTests
     }
 
     [Fact]
+    public async Task Actuals_ShowsMonthInFull()
+    {
+        using var f = new TestWebFactory();
+        var c = await f.CreateClientWithProfilesAsync();
+        await CategoryAsync(f);
+        var text = Plain(WebUtility.HtmlDecode(await GetAsync(c, "/Actuals?month=2026-12")));
+        Assert.Contains("Mois précédent", text);
+        Assert.Contains("Dépenses réelles du compte commun en décembre 2026", text);
+        Assert.DoesNotContain("2026-12", text);
+    }
+
+    [Fact]
     public async Task Contributions_NavigationAndLabelsMatchOtherPages()
     {
         using var f = new TestWebFactory();
