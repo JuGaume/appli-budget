@@ -45,7 +45,7 @@
             <tr>
                 <td>@Model.CategoryName(row.CategoryId)<input type="hidden" name="Rows[@i].CategoryId" value="@row.CategoryId" /></td>
                 <td class="text-end">@Fr.Money(Model.Planned.GetValueOrDefault(row.CategoryId))</td>
-                <td><input name="Rows[@i].Amount" value="@row.Amount" class="form-control text-end" inputmode="decimal" /></td>
+                <td><input name="Rows[@i].Amount" value="@row.Amount" class="form-control text-end" inputmode="decimal" aria-label="Dépense réelle « @Model.CategoryName(row.CategoryId) »" /></td>
                 @{ decimal? gap = Model.Real.TryGetValue(row.CategoryId, out var rv) ? rv - Model.Planned.GetValueOrDefault(row.CategoryId) : null; }
                 <td class="text-end text-nowrap" data-sort="@(gap?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "")">@Gap(gap)</td>
             </tr>

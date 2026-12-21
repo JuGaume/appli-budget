@@ -23,7 +23,7 @@
     var active = t.Account.ToString() == tabRoute;
     <li class="nav-item">
         <a class="nav-link@(active ? " active" : "")" aria-current="@(active ? "page" : null)"
-           asp-page="Index" asp-route-member="@t.Account">@t.Title <span class="bf-muted small">· @t.Count · @Fr.Money(t.MonthlyTotal)/mois</span></a>
+           asp-page="Index" asp-route-member="@t.Account">@t.Title <span class="bf-muted small">· @t.Count<span class="visually-hidden"> revenu@(t.Count > 1 ? "s" : "")</span> · @Fr.Money(t.MonthlyTotal)/mois</span></a>
     </li>
 }
 </ul>
@@ -38,7 +38,7 @@ else
     <div class="bf-card bf-tab-panel"><p class="small bf-muted">@tabNote</p><div class="table-responsive">
     <table class="table align-middle bf-sortable">
         <thead>
-            <tr><th>Libellé</th><th class="text-end">Montant net par mois</th><th>Début</th><th>Fin</th><th></th></tr>
+            <tr><th>Libellé</th><th class="text-end">Montant net par mois</th><th>Début</th><th>Fin</th><th data-nosort><span class="visually-hidden">Actions</span></th></tr>
         </thead>
         <tbody>
         @foreach (var i in Model.Items)
@@ -49,9 +49,9 @@ else
                 <td class="text-nowrap" data-sort="@i.Start">@Fr.Month(i.Start)</td>
                 <td class="text-nowrap" data-sort="@(i.End?.ToString() ?? "")">@(i.End is { } end ? Fr.Month(end) : "Sans fin")</td>
                 <td class="text-nowrap">
-                    <a asp-page="Edit" asp-route-id="@i.Id" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                    <a asp-page="Edit" asp-route-id="@i.Id" class="btn btn-sm btn-outline-secondary">Modifier<span class="visually-hidden"> « @i.Label »</span></a>
                     <form method="post" asp-page-handler="Delete" asp-route-id="@i.Id" asp-route-member="@tabRoute" class="d-inline" onsubmit="return confirm('Supprimer ce revenu ?');">
-                        <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer<span class="visually-hidden"> « @i.Label »</span></button>
                     </form>
                 </td>
             </tr>

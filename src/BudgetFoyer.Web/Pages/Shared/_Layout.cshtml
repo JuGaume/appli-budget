@@ -25,6 +25,7 @@
         string Act(bool on) => on ? " active" : "";
         string? Cur(bool on) => on ? "page" : null;
     }
+    <a class="visually-hidden-focusable bf-skip" href="#contenu">Aller au contenu</a>
     <header>
         <nav class="navbar bf-nav navbar-expand-lg mb-3">
             <div class="container">
@@ -75,7 +76,7 @@
         </nav>
     </header>
     <div class="container">
-        <main role="main" class="pb-3">
+        <main id="contenu" tabindex="-1" class="pb-3">
             @if (TempData[Flash.Key] is string flash)
             {
                 <div class="alert alert-success alert-dismissible fade show bf-flash" role="status">

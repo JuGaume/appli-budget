@@ -52,7 +52,7 @@
     var active = t.Account == Model.Tab;
     <li class="nav-item">
         <a class="nav-link@(active ? " active" : "")" aria-current="@(active ? "page" : null)"
-           asp-page="Index" asp-route-month="@Model.Month" asp-route-account="@t.Account">@t.Title <span class="bf-muted small">· @t.Count · @Fr.Money(t.MonthlyTotal)</span></a>
+           asp-page="Index" asp-route-month="@Model.Month" asp-route-account="@t.Account">@t.Title <span class="bf-muted small">· @t.Count<span class="visually-hidden"> dépense@(t.Count > 1 ? "s" : "")</span> · @Fr.Money(t.MonthlyTotal)</span></a>
     </li>
 }
 </ul>
@@ -70,7 +70,7 @@ else
 {
     <div class="bf-card bf-tab-panel"><p class="small bf-muted">@tabNote</p><div class="table-responsive">
     <table class="table align-middle bf-sortable">
-        <thead><tr><th>Libellé</th><th>Catégorie</th>@if (personal) {<th>Dépense du foyer</th>}<th class="text-end">Montant</th><th></th></tr></thead>
+        <thead><tr><th>Libellé</th><th>Catégorie</th>@if (personal) {<th>Dépense du foyer</th>}<th class="text-end">Montant</th><th data-nosort><span class="visually-hidden">Actions</span></th></tr></thead>
         <tbody>
         @foreach (var e in Model.Items)
         {
@@ -83,15 +83,15 @@ else
                 }
                 <td class="text-end">@Fr.Money(e.Amount)</td>
                 <td class="text-nowrap">
-                    <a asp-page="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-secondary">Modifier</a>
+                    <a asp-page="Edit" asp-route-id="@e.Id" class="btn btn-sm btn-outline-secondary">Modifier<span class="visually-hidden"> « @e.Label »</span></a>
                     <form method="post" asp-page-handler="Delete" asp-route-id="@e.Id" asp-route-month="@Model.Month" asp-route-account="@tabRoute" class="d-inline" onsubmit="return confirm('Supprimer cette dépense ?');">
-                        <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                        <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer<span class="visually-hidden"> « @e.Label »</span></button>
                     </form>
                 </td>
             </tr>
         }
         </tbody>
-        <tfoot><tr><th colspan="@(personal ? 3 : 2)">Total du mois</th><th class="text-end">@Fr.Money(Model.Total)</th><th></th></tr></tfoot>
+        <tfoot><tr><th colspan="@(personal ? 3 : 2)">Total du mois</th><th class="text-end">@Fr.Money(Model.Total)</th><td></td></tr></tfoot>
     </table>
     </div></div>
 }

@@ -62,14 +62,14 @@
         <tbody>
             <tr>
                 <td>@Model.NameA</td>
-                <td><input asp-for="PlannedA" class="form-control text-end" inputmode="decimal" /></td>
-                <td><input asp-for="ActualA" class="form-control text-end" inputmode="decimal" /></td>
+                <td><input asp-for="PlannedA" class="form-control text-end" inputmode="decimal" aria-label="Contribution prévue de @Model.NameA" /></td>
+                <td><input asp-for="ActualA" class="form-control text-end" inputmode="decimal" aria-label="Contribution réelle de @Model.NameA (facultatif)" /></td>
                 <td><input asp-for="ExtraA" class="form-control text-end" inputmode="decimal" aria-label="Versement exceptionnel (hors partage) de @Model.NameA" /></td>
             </tr>
             <tr>
                 <td>@Model.NameB</td>
-                <td><input asp-for="PlannedB" class="form-control text-end" inputmode="decimal" /></td>
-                <td><input asp-for="ActualB" class="form-control text-end" inputmode="decimal" /></td>
+                <td><input asp-for="PlannedB" class="form-control text-end" inputmode="decimal" aria-label="Contribution prévue de @Model.NameB" /></td>
+                <td><input asp-for="ActualB" class="form-control text-end" inputmode="decimal" aria-label="Contribution réelle de @Model.NameB (facultatif)" /></td>
                 <td><input asp-for="ExtraB" class="form-control text-end" inputmode="decimal" aria-label="Versement exceptionnel (hors partage) de @Model.NameB" /></td>
             </tr>
         </tbody>

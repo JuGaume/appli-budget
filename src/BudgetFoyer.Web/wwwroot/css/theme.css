@@ -141,3 +141,13 @@ th[aria-sort="descending"] .bf-sort::after { content: " \25BC"; color: var(--bf-
     radial-gradient(farthest-side at 100% 50%, rgba(28,30,36,.18), rgba(28,30,36,0)) right center / 14px 100% no-repeat scroll;
 }
 .table-responsive > .table { --bs-table-bg: transparent; }
+
+/* Accessibilité : contrastes d'au moins 4,5:1 sur le fond de page (#f6f7f9). */
+:root { --bs-code-color: #a3245c; }
+.btn-outline-secondary {
+    --bs-btn-color: #565e64;
+    --bs-btn-border-color: #8a9197;
+}
+/* Lien d'évitement, visible seulement au clavier. */
+.bf-skip:focus { position: absolute; top: .5rem; left: .5rem; z-index: 1080; padding: .5rem 1rem; background: #fff; border-radius: .5rem; box-shadow: 0 0 0 3px rgba(37, 99, 235, .5); }
+main:focus { outline: none; }

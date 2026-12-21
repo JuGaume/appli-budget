@@ -71,7 +71,8 @@ else
     <p><a asp-page="Import" asp-page-handler="Template">Télécharger le modèle Excel</a></p>
     <form method="post" asp-page-handler="Check" enctype="multipart/form-data">
         <div class="mb-3">
-            <input type="file" name="Upload" accept=".xlsx" class="form-control" />
+            <label for="Upload" class="form-label">Fichier Excel rempli (.xlsx)</label>
+            <input type="file" id="Upload" name="Upload" accept=".xlsx" class="form-control" />
         </div>
         <button type="submit" class="btn btn-primary">Vérifier le fichier</button>
     </form>
